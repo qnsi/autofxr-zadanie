@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { BrandColors, BrandFonts } from '@/constants/brand';
 import type { RandomPurchase } from '@/utils/random-purchase';
 
+import { FlameIcon } from './icons';
 import { WeeklySalesChart } from './weekly-sales-chart';
 
 type AddedToCartSheetProps = {
@@ -25,13 +26,24 @@ export function AddedToCartSheet({
       isPresented={isPresented}
       onDismiss={onDismiss}
       containerColor={BrandColors.white}
-      contentPadding={{ top: 8, bottom: 24, left: 16, right: 16 }}>
+      // Spacing is handled by our own container so it's identical on every platform.
+      contentPadding={0}>
       {purchase && (
         <View style={styles.content}>
-          <Text style={styles.message}>
-            Użytkownik <Text style={styles.highlight}>{purchase.customerName}</Text> właśnie kupił{' '}
-            <Text style={styles.highlight}>{purchase.productName}</Text>
-          </Text>
+          <View style={styles.intro}>
+            <View style={styles.headingRow}>
+              <View style={styles.headingIcon}>
+                <FlameIcon size={18} color={BrandColors.accent} />
+              </View>
+              <Text style={styles.heading} accessibilityRole="header">
+                Nowa sprzedaż!
+              </Text>
+            </View>
+            <Text style={styles.message}>
+              Użytkownik <Text style={styles.highlight}>{purchase.customerName}</Text> właśnie kupił{' '}
+              <Text style={styles.highlight}>{purchase.productName}</Text>
+            </Text>
+          </View>
 
           <View style={styles.imageFrame}>
             <Image source={imageSource} style={styles.image} contentFit="contain" />
@@ -46,16 +58,42 @@ export function AddedToCartSheet({
 
 const styles = StyleSheet.create({
   content: {
-    gap: 16,
+    gap: 28,
+    paddingTop: 24,
+    paddingHorizontal: 24,
+    paddingBottom: 40,
   },
-  message: {
-    fontFamily: BrandFonts.semiBold,
-    fontSize: 15,
-    lineHeight: 21,
+  intro: {
+    gap: 10,
+  },
+  headingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  headingIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: BrandColors.warmBackground,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heading: {
+    fontFamily: BrandFonts.extraBold,
+    fontSize: 22,
+    letterSpacing: -0.3,
     color: BrandColors.ink,
   },
+  message: {
+    fontFamily: BrandFonts.regular,
+    fontSize: 15,
+    lineHeight: 22,
+    color: BrandColors.textTertiary,
+  },
   highlight: {
-    fontFamily: BrandFonts.extraBold,
+    fontFamily: BrandFonts.bold,
+    color: BrandColors.ink,
   },
   imageFrame: {
     height: 160,
@@ -65,7 +103,7 @@ const styles = StyleSheet.create({
     backgroundColor: BrandColors.white,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 12,
+    padding: 16,
   },
   image: {
     width: '100%',

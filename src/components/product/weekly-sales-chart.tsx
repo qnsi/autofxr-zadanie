@@ -133,7 +133,7 @@ export function WeeklySalesChart({ data }: WeeklySalesChartProps) {
 
 const styles = StyleSheet.create({
   container: {
-    gap: 8,
+    gap: 14,
   },
   header: {
     flexDirection: 'row',
