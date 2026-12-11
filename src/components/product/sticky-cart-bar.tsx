@@ -3,21 +3,29 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BrandColors, BrandFonts } from '@/constants/brand';
 import { BottomTabInset } from '@/constants/theme';
 import { formatPrice } from '@/utils/format';
+import type { OrderPricing } from '@/utils/pricing';
 
 import { CartIcon } from './icons';
 
 type StickyCartBarProps = {
-  totalPrice: number;
-  quantity: number;
+  pricing: OrderPricing;
   onAddToCart: () => void;
 };
 
-export function StickyCartBar({ totalPrice, quantity, onAddToCart }: StickyCartBarProps) {
+export function StickyCartBar({ pricing, onAddToCart }: StickyCartBarProps) {
   return (
     <View style={styles.bar}>
       <View style={styles.summary}>
-        <Text style={styles.price}>{formatPrice(totalPrice)}</Text>
-        <Text style={styles.caption}>z VAT · {quantity} kpl.</Text>
+        <Text style={styles.price}>{formatPrice(pricing.total)}</Text>
+        <Text style={styles.caption}>
+          z VAT · {pricing.quantity} kpl.
+          {pricing.discountPercent > 0 && (
+            <>
+              {' · '}
+              <Text style={styles.discount}>-{pricing.discountPercent}%</Text>
+            </>
+          )}
+        </Text>
       </View>
       <Pressable
         onPress={onAddToCart}
@@ -57,6 +65,10 @@ const styles = StyleSheet.create({
     fontFamily: BrandFonts.regular,
     fontSize: 11,
     color: BrandColors.textSecondary,
+  },
+  discount: {
+    fontFamily: BrandFonts.bold,
+    color: BrandColors.success,
   },
   button: {
     flex: 1,

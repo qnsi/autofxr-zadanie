@@ -1,21 +1,28 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { BrandColors, BrandFonts } from '@/constants/brand';
+import type { OrderPricing } from '@/utils/pricing';
 
 import { AddToCartButton } from './add-to-cart-button';
 import { AvailabilityRow } from './availability-row';
 import { InpostBanner } from './inpost-banner';
+import { QuantityDiscount } from './quantity-discount';
 import { QuantityStepper } from './quantity-stepper';
 import { SectionCard } from './section-card';
 
 type PurchaseCardProps = {
-  quantity: number;
+  pricing: OrderPricing;
   onDecrease: () => void;
   onIncrease: () => void;
   onAddToCart: () => void;
 };
 
-export function PurchaseCard({ quantity, onDecrease, onIncrease, onAddToCart }: PurchaseCardProps) {
+export function PurchaseCard({
+  pricing,
+  onDecrease,
+  onIncrease,
+  onAddToCart,
+}: PurchaseCardProps) {
   return (
     <SectionCard style={styles.card}>
       <AvailabilityRow />
@@ -26,8 +33,14 @@ export function PurchaseCard({ quantity, onDecrease, onIncrease, onAddToCart }: 
           <Text style={styles.netPrice}>115,59 zł netto</Text>
           <Text style={styles.unitPrice}>1 komplet (1 szt.) · 142,18 zł/szt.</Text>
         </View>
-        <QuantityStepper quantity={quantity} onDecrease={onDecrease} onIncrease={onIncrease} />
+        <QuantityStepper
+          quantity={pricing.quantity}
+          onDecrease={onDecrease}
+          onIncrease={onIncrease}
+        />
       </View>
+
+      <QuantityDiscount pricing={pricing} />
 
       <AddToCartButton onPress={onAddToCart} />
       <InpostBanner />

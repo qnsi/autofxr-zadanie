@@ -17,6 +17,7 @@ import { StickyCartBar } from '@/components/product/sticky-cart-bar';
 import { TrustBar } from '@/components/product/trust-bar';
 import { VehicleFitCard } from '@/components/product/vehicle-fit-card';
 import { BrandColors } from '@/constants/brand';
+import { calculateOrderPricing } from '@/utils/pricing';
 import { createRandomPurchase, type RandomPurchase } from '@/utils/random-purchase';
 
 const UNIT_PRICE = 142.18;
@@ -27,6 +28,8 @@ export default function HomeScreen() {
   const [isCartSheetOpen, setIsCartSheetOpen] = useState(false);
   // Kept after closing so the sheet's content doesn't vanish mid-animation.
   const [purchase, setPurchase] = useState<RandomPurchase | null>(null);
+
+  const pricing = calculateOrderPricing(UNIT_PRICE, quantity);
 
   const decreaseQuantity = () => setQuantity((q) => Math.max(MIN_QUANTITY, q - 1));
   const increaseQuantity = () => setQuantity((q) => Math.min(MAX_QUANTITY, q + 1));
@@ -53,7 +56,7 @@ export default function HomeScreen() {
             <ProductSummary />
           </SectionCard>
           <PurchaseCard
-            quantity={quantity}
+            pricing={pricing}
             onDecrease={decreaseQuantity}
             onIncrease={increaseQuantity}
             onAddToCart={openCartSheet}
@@ -65,8 +68,7 @@ export default function HomeScreen() {
       </ScrollView>
 
       <StickyCartBar
-        totalPrice={UNIT_PRICE * quantity}
-        quantity={quantity}
+        pricing={pricing}
         onAddToCart={openCartSheet}
       />
 

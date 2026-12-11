@@ -1,6 +1,6 @@
 import { BottomSheet } from "@expo/ui";
 import { Image, type ImageSource } from "expo-image";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { BrandColors, BrandFonts } from "@/constants/brand";
 import type { RandomPurchase } from "@/utils/random-purchase";
@@ -21,6 +21,11 @@ export function AddedToCartSheet({
   purchase,
   imageSource,
 }: AddedToCartSheetProps) {
+  // The native sheet sizes its content to fit, so React Native lays it out
+  // with no width limit. Pin the root to the screen width so children can
+  // stretch to it and text can wrap.
+  const { width: windowWidth } = useWindowDimensions();
+
   return (
     <BottomSheet
       isPresented={isPresented}
@@ -30,7 +35,7 @@ export function AddedToCartSheet({
       contentPadding={0}
     >
       {purchase && (
-        <View style={styles.content}>
+        <View style={[styles.content, { width: windowWidth }]}>
           <View style={styles.intro}>
             <View style={styles.headingRow}>
               <View style={styles.headingIcon}>
@@ -73,6 +78,8 @@ const styles = StyleSheet.create({
   },
   intro: {
     gap: 10,
+    display: "flex",
+    flexGrow: 1,
   },
   headingRow: {
     flexDirection: "row",
@@ -94,16 +101,15 @@ const styles = StyleSheet.create({
     color: BrandColors.ink,
   },
   messageAndImage: {
-    display: "flex",
     flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
   },
   message: {
+    flex: 1,
     fontFamily: BrandFonts.regular,
     fontSize: 15,
     lineHeight: 22,
-    marginTop: "auto",
-    marginBottom: "auto",
-    marginLeft: 12,
     color: BrandColors.textTertiary,
   },
   highlight: {
