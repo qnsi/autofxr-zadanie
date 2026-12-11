@@ -1,0 +1,3080 @@
+ ▐▛███▛█   Claude Code v2.1.340
+▝▜██████▀  Opus 5.5 · Claude Pro
+ ▝▝   ▝▝   ~/projects/2026/arturkesik-autofixer-demo
+
+
+❯ In temp/Design.html I give you a html file with a design I need implemented   
+  in this project. I want you to just implement the UI part - don't hook up any 
+  logic, don't add any interactions, just move the design from html into        
+  HomeScreen. Keep the app clean - don't put everything in one component.       
+  Extract stuff into seperate components, but don't try to make them generic    
+  until ready                                                                   
+
+  Listed 1 directory (ctrl+o to expand)
+
+⏺ Bash(wc -l temp/Design.html && sed -E
+      's/base64,[A-Za-z0-9+\/=]{200,}/base64,<TRUNC>/g' temp/Design.html | awk
+      '{ if (length($0)>600) print substr($0,1,600)"...[LONG…)
+  ⎿       138 temp/Design.html
+     <!DOCTYPE html>
+     <html>
+     … +146 lines (ctrl+o to expand)
+
+⏺ Let me unpack the bundled template and manifest.
+
+⏺ Bash(mkdir -p /private/tmp/claude-501/s/125961877334/scratchpad/design && cat
+      > /private/tmp/claude-501/s/125961877334/scratchpad/unpack.py <<'EOF'
+      import json,re,sy…)
+  ⎿  46e050cb-d952-45a8-ad64-351f8523f7f8 image/png 2949
+     16f604b5-2a94-4abb-b876-9fbb9d68767f image/png 49327
+     9ab8fee2-12a1-466f-9891-0661ee734816 image/png 1956
+     … +6 lines (ctrl+o to expand)
+
+⏺ Bash(cd /private/tmp/claude-501/s/125961877334/scratchpad/design && wc -c
+      template.html && python3 -I -c "
+      import re,sys…)
+  ⎿     33476 template.html
+     <!DOCTYPE html>
+     <html lang="pl"><head>
+     … +350 lines (ctrl+o to expand)
+  ⎿  Shell cwd was reset to 
+     /Users/arturkesik/projects/2026/arturkesik-autofixer-demo
+
+⏺ Bash(for f in src/app/index.tsx src/app/_layout.tsx
+      src/components/app-tabs.tsx src/constants/theme.ts
+      src/components/themed-text.tsx tsconfig.json; do echo "=== $f"…)
+  ⎿  === src/app/index.tsx
+     import * as Device from 'expo-device';
+     import { Platform, StyleSheet } from 'react-native';
+     … +383 lines (ctrl+o to expand)
+
+  Read 1 file, listed 1 directory · 1 failed (ctrl+o to expand)
+
+⏺ web-fetch(Fetch Expo SDK 58 docs)
+  ⎿  Received 148 bytes
+
+› Message from web-fetch
+  Expo SDK 58 report (docs read 2026-12-11)
+
+  URLs read:
+  - https://docs.expo.dev/llms.txt
+  - https://docs.expo.dev/develop/user-interface/fonts/ (modified Nov 25, 2026)
+  - https://docs.expo.dev/versions/v58.0.0/sdk/svg/
+  - https://docs.expo.dev/versions/v58.0.0/sdk/font/ (modified Oct 2, 2026)
+  - https://docs.expo.dev/versions/v58.0.0/sdk/image/ (expo-image; the page was
+  truncated, and the part I could not read covered the full props table and any
+  changelog)
+  - https://docs.expo.dev/versions/v58.0.0/sdk/status-bar/
+
+  Not read: the system-bars page
+  (https://docs.expo.dev/develop/user-interface/system-bars.md), which is the
+  better place for status bar and safe-area guidance. Also not read: the Expo
+  SDK 58 changelog.
+
+  1) Google Fonts (@expo-google-fonts/*) in SDK 58
+
+  Option A, runtime with useFonts (works in Expo Go):
+  - Install: `npx expo install @expo-google-fonts/inter expo-font
+  expo-splash-screen`
+  - Imports: `import { useFonts } from 'expo-font';`, `import * as SplashScreen
+  from 'expo-splash-screen';`, and a deep import per weight: `import {
+  Inter_900Black } from '@expo-google-fonts/inter/900Black';`
+  - Pattern from the docs: call `SplashScreen.preventAutoHideAsync();` at module
+  scope. Then `const [loaded, error] = useFonts({ Inter_900Black });`. A
+  `useEffect` calls `SplashScreen.hideAsync()` when `loaded || error`. Return
+  `null` while `!loaded && !error`.
+  - Use: `<Text style={{ fontFamily: 'Inter_900Black' }}>`.
+
+  Option B, config plugin (native builds only, needs a new development build,
+  not Expo Go):
+  - app.json: `"plugins": [["expo-font", { "fonts":
+  ["node_modules/@expo-google-fonts/inter/900Black/Inter_900Black.ttf"] }]]`
+  - Android family name is the file name (`Inter_900Black`). iOS family name is
+  the PostScript name (`Inter-Black`). The docs use `Platform.select({ android:
+  'Inter_900Black', ios: 'Inter-Black' })`.
+  - The docs say the plugin is the recommended method on Android and iOS, and
+  that the `useFonts` hook "works with all Expo SDK versions and with Expo Go."
+
+  2) Multiple weights and styles per family
+
+  - Map form (`useFonts({ 'Name': require(...) })`): each key is its own family.
+  Each weight file is therefore its own family name, which is how
+  `@expo-google-fonts` weights are used by default (`Inter_400Regular`,
+  `Inter_700Bold`, and so on). Using `fontWeight` with a map-form family does
+  not select a different weight file.
+  - SDK 58 array form (new): `useFonts([{ fontFamily: 'Inter', fontDefinitions:
+  [{ path: require('./assets/fonts/Inter-Regular.otf'), weight: 400 }, { path:
+  require('./assets/fonts/Inter-Italic.otf'), weight: 400, style: 'italic' }, {
+  path: require('./assets/fonts/Inter-Bold.otf'), weight: 700 }] }])`. Then
+  `fontFamily: 'Inter', fontWeight: '700'` selects the bold face. Declare all
+  faces of a family in one call. A family loads once, and a later call for the
+  same name adds nothing.
+  - Config plugin with objects: on Android, `android.fonts` entries take
+  `fontFamily` plus `fontDefinitions` (each with `weight` and optional `style`),
+  which creates XML font resources. On iOS, `ios.fonts` is a plain list of
+  paths, and the family comes from the file's metadata.
+  - Platform differences: Android uses the declared `fontFamily`, `weight`, and
+  `style`. iOS matches faces from the metadata inside the font file, and uses
+  the declared values only as a fallback. The docs recommend naming each file
+  after its PostScript name so the family name matches on both platforms.
+  Android 10 or later is needed for correct weight selection in the runtime
+  (non-plugin) path below API 29.
+  - Variable fonts (new in SDK 58): one file covers many weights. Select with
+  `fontWeight`/`fontStyle`. Android reads the `wght` axis (needs Android 10+).
+  iOS reads named instances only. `fontVariationSettings` (React Native 0.88+)
+  sets other axes.
+
+  3) react-native-svg
+
+  - Install: `npx expo install react-native-svg` (the page lists
+  npm/yarn/pnpm/bun variants). It is included in Expo Go. The page's recommended
+  version is 15.16.0.
+  - Import: `import Svg, { Circle, Rect, SvgProps } from 'react-native-svg';`
+  - Nothing SDK 58-specific was listed on the page. The page's tip is to keep
+  the `viewBox` attribute for best results on Android.
+
+  4) Corrections and SDK 58 notes
+
+  - Fonts: `expo-font` is required in addition to the Google Fonts package. The
+  `expo-splash-screen` gating is needed only if you use `useFonts`. Do not use
+  `require()` on a `@expo-google-fonts` package with the plugin. Use the path
+  under `node_modules` instead.
+  - Fonts: the docs' remote-font example has `if (!loaded || !error) { return
+  null; }`, which is a logic error. Use `if (!loaded && !error)`, as in the
+  other examples.
+  - expo-image: the install command is `npx expo install expo-image`. The import
+  is `import { Image } from 'expo-image';`. `useImage` is also exported. The
+  page says the package is included in Expo Go, but this still requires
+  installing into the project.
+  - expo-image props to use: `source`, `contentFit` (default `'cover'`, not
+  `'contain'`), `contentPosition`, `placeholder` (with `placeholderContentFit`,
+  default `'scale-down'`), `transition` (a number in ms), `cachePolicy` (default
+  `'disk'`), `recyclingKey`, `tintColor`, `svgVariables`.
+  - expo-image deprecated props: `resizeMode`, `defaultSource`,
+  `loadingIndicatorSource`, `fadeDuration`, `resizeMode`. The docs say these are
+  kept for migration only.
+  - expo-image SVG: it renders SVG, but iOS can distort or fail on some compact
+  arc commands. The docs advise using react-native-svg for broader SVG coverage.
+  - expo-image config plugin: the only documented option is `disableLibdav1d`
+  (iOS, AVIF-related).
+  - StatusBar: use `import { StatusBar } from 'expo-status-bar';` (install with
+  `npx expo install expo-status-bar`). It is not the React Native `StatusBar`.
+  Its default `style` is `'auto'`, not a fixed `'light'` or `'dark'`. Valid
+  styles: `'auto' | 'inverted' | 'light' | 'dark'`.
+  - StatusBar props: `style`, `hidden`, `animated`, `hideTransitionAnimation`
+  (iOS). The documented prop list has no `backgroundColor` or `translucent`. Do
+  not assume those props exist.
+  - StatusBar deprecations: `StatusBar.setStatusBarHidden` (use
+  `StatusBar.setHidden`) and `StatusBar.setStatusBarStyle` (use
+  `StatusBar.setStyle`).
+  - StatusBar config plugin: `hidden` and `style` (`light` or `dark` only) set
+  the starting state, and only for a new native build.
+  - Fonts, SDK 58: the docs say variable fonts and the array form of `useFonts`
+  are new. Earlier SDKs need static files.
+
+  The llms.txt "common misconceptions" list did not mention fonts, SVG,
+  expo-image, or StatusBar.
+
+⏺ Bash(ls *.lock 2>/dev/null; npx expo install react-native-svg
+      @expo-google-fonts/montserrat 2>&1 | tail -15; git diff --stat)
+  ⎿  (eval):1: no matches found: *.lock
+     › Installing 1 SDK 58.0.0 compatible native module and 1 other package
+      using npm
+     … +18 lines (ctrl+o to expand)
+  ⎿  Updated package-lock.json +163
+       8        "name": "arturkesik-autofixer-demo",
+       9        "version": "1.0.0",
+      10        "dependencies": {
+      11 +        "@expo-google-fonts/montserrat": "^0.4.2",             
+      12          "@expo/ui": "~58.1.1",
+      13          "expo": "~58.1.2",
+      14          "expo-constants": "~58.0.16",
+     ...
+      30          "react-native-reanimated": "4.7.1",
+      31          "react-native-safe-area-context": "~5.11.1",
+      32          "react-native-screens": "~4.31.0",
+      33 +        "react-native-svg": "15.16.0",                         
+      34          "react-native-web": "~0.21.4",
+      35          "react-native-worklets": "0.13.0"
+      36        },
+     ...
+      1140        "integrity": "sha512-XZjIkqFQ7Gg8Xwoqnes2Qc+IIiv3F21LZK
+            88863aO0oYct2qizRB/31O37cZrzd0H9NVoR8qn4gLHGpvi3vO/g==",
+      1141        "license": "MIT AND Apache-2.0"
+      1142      },
+      1143 +    "node_modules/@expo-google-fonts/montserrat": {          
+      1144 +      "version": "0.4.2",                                    
+      1145 +      "resolved": "https://registry.npmjs.org/@expo-google-fo
+           +nts/montserrat/-/montserrat-0.4.2.tgz",                      
+      1146 +      "integrity": "sha512-Xyq7rKJhhZOE1Xk4wKSSVoUeOkFmQEMhtZ
+           +3pdFrgYckGZMs115Apmld1AI8Ju+yrl5GzDdfRCCqRr33dvEDYUA==",     
+      1147 +      "license": "MIT AND OFL-1.1"                           
+      1148 +    },                                                       
+      1149      "node_modules/@expo/code-signing-certificates": {
+      1150        "version": "0.0.7",
+      1151        "resolved": "https://registry.npmjs.org/@expo/code-sign
+            ing-certificates/-/code-signing-certificates-0.0.7.tgz",
+     ...
+      3646          "node": ">=0.6"
+      3647        }
+      3648      },
+      3649 +    "node_modules/boolbase": {                               
+      3650 +      "version": "1.0.0",                                    
+      3651 +      "resolved": "https://registry.npmjs.org/boolbase/-/bool
+           +base-1.0.0.tgz",                                             
+      3652 +      "integrity": "sha512-JZOSA7Mo9sNGB8+UjSgzdLtokWAky1zbzt
+           +M3WRLCbZ70/3cTANmQmOdR7y2g+J0e2WXywy1yS468tY+IruqEww==",     
+      3653 +      "license": "ISC"                                       
+      3654 +    },                                                       
+      3655      "node_modules/bplist-creator": {
+      3656        "version": "0.1.0",
+      3657        "resolved": "https://registry.npmjs.org/bplist-creator/
+            -/bplist-creator-0.1.0.tgz",
+     ...
+      4041          "hyphenate-style-name": "^1.0.3"
+      4042        }
+     … +183 lines (ctrl+o to expand)
+  ⎿  Updated package.json +2
+      3    "version": "1.0.0",
+      4    "main": "expo-router/entry",
+      5    "dependencies": {
+      6 +    "@expo-google-fonts/montserrat": "^0.4.2",                  
+      7      "@expo/ui": "~58.1.1",
+      8      "expo": "~58.1.2",
+      9      "expo-constants": "~58.0.16",
+     ...
+      25      "react-native-reanimated": "4.7.1",
+      26      "react-native-safe-area-context": "~5.11.1",
+      27      "react-native-screens": "~4.31.0",
+      28 +    "react-native-svg": "15.16.0",                             
+      29      "react-native-web": "~0.21.4",
+      30      "react-native-worklets": "0.13.0"
+      31    },
+  ⎿  (timeout 5m)
+
+⏺ Both packages are installed (react-native-svg for the design's icons,
+  Montserrat for the font). Next I'm copying the images and writing the
+  components.
+
+⏺ Bash(git diff package.json; ls node_modules/@expo-google-fonts/montserrat |
+      head; grep -E "Montserrat_(400Regular|600SemiBold|700Bold|800ExtraBold)\b"
+      node_modules/@…)
+  ⎿  diff --git a/package.json b/package.json
+     index a7208b4..b7ed2a5 100644
+     --- a/package.json
+     … +50 lines (ctrl+o to expand)
+  ⎿  4 files changed (binary, mode only, too large, or hidden by a Read 
+     rule)
+     assets/images/product/brake-pads.png
+     assets/images/product/thumb-1.png
+     assets/images/product/thumb-2.png
+     +1 more
+
+⏺ Bash(mkdir -p /Users/arturkesik/projects/2026/arturkesik-autofixer-demo/src/co
+      mponents/product && cat >
+      /Users/arturkesik/projects/2026/arturkesik-autofixer-demo/src…)
+  ⎿  171:      <Path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.700-1.5-1.9L18
+     10l-2.7-3.6A2 2 0 0 0 13.7 6H7.3a2 2 0 0 0-1.6.8L3 10.5 1.8 11A1 1 0 0
+      0 1 12v4c0 .6.4 1 1 1h2" />
+  ⎿  Created src/components/product/icons.tsx +195
+        1 +import type { ReactNode } from 'react';                       
+        2 +import Svg, { Circle, Path, Rect } from 'react-native-svg';   
+        3 +                                                              
+        4 +type IconProps = {                                            
+        5 +  size?: number;                                              
+        6 +  color?: string;                                             
+        7 +  strokeWidth?: number;                                       
+        8 +};                                                            
+        9 +                                                              
+       10 +type StrokeIconProps = IconProps & { children: ReactNode };   
+       11 +                                                              
+       12 +function StrokeIcon({ size = 24, color = 'currentColor', strok
+          +eWidth = 2, children }: StrokeIconProps) {                    
+       13 +  return (                                                    
+       14 +    <Svg                                                      
+       15 +      width={size}                                            
+       16 +      height={size}                                           
+       17 +      viewBox="0 0 24 24"                                     
+       18 +      fill="none"                                             
+       19 +      stroke={color}                                          
+       20 +      strokeWidth={strokeWidth}                               
+       21 +      strokeLinecap="round"                                   
+       22 +      strokeLinejoin="round">                                 
+       23 +      {children}                                              
+       24 +    </Svg>                                                    
+       25 +  );                                                          
+       26 +}                                                             
+       27 +                                                              
+       28 +const STAR_PATH = 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5
+          +.8 21l1.2-6.8-5-4.9 6.9-1z';                                  
+       29 +const HEART_PATH =                                            
+       30 +  'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7
+          +.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z';       
+       31 +const SHIELD_PATH = 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 1
+          +0z';                                                          
+       32 +                                                              
+       33 +export function ChevronLeftIcon(props: IconProps) {           
+       34 +  return (                                                    
+       35 +    <StrokeIcon {...props}>                                   
+       36 +      <Path d="M15 18l-6-6 6-6" />                            
+       37 +    </StrokeIcon>                                             
+       38 +  );                                                          
+       39 +}                                                             
+       40 +                                                              
+     … +155 lines (ctrl+o to expand)
+  ⎿  Created src/constants/brand.ts +45
+       1 +/**                                                            
+       2 + * AutoFixer brand tokens used by the product page design.     
+       3 + */                                                            
+       4 +                                                               
+       5 +export const BrandColors = {                                   
+       6 +  ink: '#18212B',                                              
+       7 +  inkButton: '#1B2431',                                        
+       8 +  white: '#FFFFFF',                                            
+       9 +  pageBackground: '#EEF3F8',                                   
+      10 +                                                               
+      11 +  accent: '#EE4B1B',                                           
+      12 +  accentDark: '#C93A0B',                                       
+      13 +  rating: '#F65A20',                                           
+      14 +  star: '#F5A623',                                             
+      15 +                                                               
+      16 +  textSecondary: '#5B6573',                                    
+      17 +  textTertiary: '#3A4350',                                     
+      18 +  placeholder: '#AEB6C2',                                      
+      19 +                                                               
+      20 +  border: '#DDE3EA',                                           
+      21 +  borderStrong: '#CDD4DD',                                     
+      22 +  divider: '#EEF1F4',                                          
+      23 +  track: '#E4E9EF',                                            
+      24 +                                                               
+      25 +  success: '#007A39',                                          
+      26 +  successBright: '#009D4A',                                    
+      27 +  successBackground: '#E5F5EC',                                
+      28 +                                                               
+      29 +  warmBackground: '#FFF2E9',                                   
+      30 +  warmBackgroundLight: '#FFF5EB',                              
+      31 +  warmBackgroundLighter: '#FFF8F0',                            
+      32 +  warmBorder: '#F7C7A6',                                       
+      33 +  avatarBackground: '#F3E2D3',                                 
+      34 +                                                               
+      35 +  inpostDark: '#222224',                                       
+      36 +  inpostYellow: '#FFC629',                                     
+      37 +} as const;                                                    
+      38 +                                                               
+      39 +/** Montserrat families, one per weight (loaded in the root lay
+         +out). */                                                       
+      40 +export const BrandFonts = {                                    
+     … +5 lines (ctrl+o to expand)
+
+⏺ Bash(cd /Users/arturkesik/projects/2026/arturkesik-autofixer-demo/src/componen
+      ts/product && sed -i '' -e 's/1\.700-1\.5/1.7-1.5/' -e "s/color =
+      'currentColor'/color…)
+  ⎿  import type { ReactNode } from 'react';
+     import Svg, { Circle, Path, Rect } from 'react-native-svg';
+     … +9 lines (ctrl+o to expand)
+  ⎿  Updated src/components/product/icons.tsx +6 -4
+      1  import type { ReactNode } from 'react';
+      2  import Svg, { Circle, Path, Rect } from 'react-native-svg';
+      3 
+      4 +import { BrandColors } from '@/constants/brand';                
+      5 +                                                                
+      6  type IconProps = {
+      7    size?: number;
+      8    color?: string;
+     ...
+      11 
+      12  type StrokeIconProps = IconProps & { children: ReactNode };
+      13 
+      12 -function StrokeIcon({ size = 24, color = 'currentColor', stroke
+         -Width = 2, children }: StrokeIconProps) {                      
+      14 +function StrokeIcon({ size = 24, color = BrandColors.ink, strok
+         +eWidth = 2, children }: StrokeIconProps) {                     
+      15    return (
+      16      <Svg
+      17        width={size}
+     ...
+      83    );
+      84  }
+      85 
+      84 -export function StarIcon({ size = 24, color = 'currentColor' }:
+         - IconProps) {                                                  
+      86 +export function StarIcon({ size = 24, color = BrandColors.ink }
+         +: IconProps) {                                                 
+      87    return (
+      88      <Svg width={size} height={size} viewBox="0 0 24 24">
+      89        <Path d={STAR_PATH} fill={color} />
+     ...
+      135    );
+      136  }
+      137 
+      136 -export function FlameIcon({ size = 24, color = 'currentColor' 
+          -}: IconProps) {                                               
+      138 +export function FlameIcon({ size = 24, color = BrandColors.ink
+          + }: IconProps) {                                              
+      139    return (
+      140      <Svg width={size} height={size} viewBox="0 0 24 24" fill={
+           color}>
+      141        <Path d="M12 22c4 0 7-2.7 7-6.5 0-3.5-2.5-6-4-8.5-.5 2-1
+           .5 3-3 3.5C12 7 11 4 8.5 2 9 6 5 9 5 15.5 5 19.3 8 22 12 22z"
+           />
+     ...
+      170  export function CarIcon(props: IconProps) {
+      171    return (
+      172      <StrokeIcon {...props}>
+      171 -      <Path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.700-1.5-1.9
+          -L18 10l-2.7-3.6A2 2 0 0 0 13.7 6H7.3a2 2 0 0 0-1.6.8L3 10.5 1.
+          -8 11A1 1 0 0 0 1 12v4c0 .6.4 1 1 1h2" />                      
+      173 +      <Path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9L1
+          +8 10l-2.7-3.6A2 2 0 0 0 13.7 6H7.3a2 2 0 0 0-1.6.8L3 10.5 1.8 
+          +11A1 1 0 0 0 1 12v4c0 .6.4 1 1 1h2" />                        
+      174        <Circle cx="7" cy="17" r="2" />
+      175        <Circle cx="17" cy="17" r="2" />
+      176        <Path d="M9 17h6" />
+
+⏺ Bash(cat > product-header.tsx <<'EOF'
+      import { StyleSheet, Text, TextInput, View } from 'react-native';…)
+  ⎿  Created src/components/product/breadcrumbs.tsx +41
+       1 +import { StyleSheet, Text, View } from 'react-native';         
+       2 +                                                               
+       3 +import { BrandColors, BrandFonts } from '@/constants/brand';   
+       4 +                                                               
+       5 +export function Breadcrumbs() {                                
+       6 +  return (                                                     
+       7 +    <View style={styles.container} accessibilityLabel="Ścieżka"
+         +>                                                              
+       8 +      <Text style={styles.link}>Hamulce</Text>                 
+       9 +      <Text style={styles.separator}>›</Text>                  
+      10 +      <Text style={styles.link}>Hamulce tarczowe</Text>        
+      11 +      <Text style={styles.separator}>›</Text>                  
+      12 +      <Text style={styles.current}>Klocki hamulcowe</Text>     
+      13 +    </View>                                                    
+      14 +  );                                                           
+      15 +}                                                              
+      16 +                                                               
+      17 +const styles = StyleSheet.create({                             
+      18 +  container: {                                                 
+      19 +    flexDirection: 'row',                                      
+      20 +    flexWrap: 'wrap',                                          
+      21 +    alignItems: 'center',                                      
+      22 +    gap: 4,                                                    
+      23 +    paddingVertical: 2,                                        
+      24 +    paddingHorizontal: 4,                                      
+      25 +  },                                                           
+      26 +  link: {                                                      
+      27 +    fontFamily: BrandFonts.regular,                            
+      28 +    fontSize: 11,                                              
+      29 +    color: BrandColors.textSecondary,                          
+      30 +  },                                                           
+      31 +  separator: {                                                 
+      32 +    fontFamily: BrandFonts.regular,                            
+      33 +    fontSize: 11,                                              
+      34 +    color: BrandColors.textSecondary,                          
+      35 +  },                                                           
+      36 +  current: {                                                   
+      37 +    fontFamily: BrandFonts.semiBold,                           
+      38 +    fontSize: 11,                                              
+      39 +    color: BrandColors.ink,                                    
+      40 +  },                                                           
+     … +1 line (ctrl+o to expand)
+  ⎿  Created src/components/product/product-header.tsx +112
+        1 +import { StyleSheet, Text, TextInput, View } from 'react-nativ
+          +e';                                                           
+        2 +import { useSafeAreaInsets } from 'react-native-safe-area-cont
+          +ext';                                                         
+        3 +                                                              
+        4 +import { BrandColors, BrandFonts } from '@/constants/brand';  
+        5 +                                                              
+        6 +import { CartIcon, ChevronLeftIcon, HeartIcon, SearchIcon } fr
+          +om './icons';                                                 
+        7 +                                                              
+        8 +export function ProductHeader() {                             
+        9 +  const insets = useSafeAreaInsets();                         
+       10 +                                                              
+       11 +  return (                                                    
+       12 +    <View style={[styles.header, { paddingTop: insets.top + 8 
+          +}]}>                                                          
+       13 +      <View style={styles.topRow}>                            
+       14 +        <View style={styles.iconButton} accessibilityRole="but
+          +ton" accessibilityLabel="Wstecz">                             
+       15 +          <ChevronLeftIcon size={24} color={BrandColors.white}
+          + strokeWidth={2.2} />                                         
+       16 +        </View>                                               
+       17 +        <Text style={styles.logo}>                            
+       18 +          <Text style={styles.logoAccent}>A</Text>utoFixer    
+       19 +        </Text>                                               
+       20 +        <View style={styles.iconButton} accessibilityRole="but
+          +ton" accessibilityLabel="Ulubione">                           
+       21 +          <HeartIcon size={23} color={BrandColors.white} />   
+       22 +        </View>                                               
+       23 +        <View                                                 
+       24 +          style={styles.iconButton}                           
+       25 +          accessibilityRole="button"                          
+       26 +          accessibilityLabel="Koszyk, 0 produktów">           
+       27 +          <CartIcon size={24} color={BrandColors.white} />    
+       28 +          <View style={styles.cartBadge}>                     
+       29 +            <Text style={styles.cartBadgeText}>0</Text>       
+       30 +          </View>                                             
+       31 +        </View>                                               
+       32 +      </View>                                                 
+       33 +                                                              
+       34 +      <View style={styles.searchBar}>                         
+       35 +        <SearchIcon size={17} color={BrandColors.placeholder} 
+          +strokeWidth={2.2} />                                          
+       36 +        <TextInput                                            
+       37 +          style={styles.searchInput}                          
+       38 +          placeholder="Szukaj części"                         
+       39 +          placeholderTextColor={BrandColors.placeholder}      
+       40 +          accessibilityLabel="Szukaj części"                  
+     … +72 lines (ctrl+o to expand)
+  ⎿  Created src/components/product/section-card.tsx +23
+       1 +import type { ReactNode } from 'react';                        
+       2 +import { StyleSheet, View, type StyleProp, type ViewStyle } fro
+         +m 'react-native';                                              
+       3 +                                                               
+       4 +import { BrandColors } from '@/constants/brand';               
+       5 +                                                               
+       6 +type SectionCardProps = {                                      
+       7 +  children: ReactNode;                                         
+       8 +  style?: StyleProp<ViewStyle>;                                
+       9 +};                                                             
+      10 +                                                               
+      11 +/** White rounded card used for the product page sections. */  
+      12 +export function SectionCard({ children, style }: SectionCardPro
+         +ps) {                                                          
+      13 +  return <View style={[styles.card, style]}>{children}</View>; 
+      14 +}                                                              
+      15 +                                                               
+      16 +const styles = StyleSheet.create({                             
+      17 +  card: {                                                      
+      18 +    backgroundColor: BrandColors.white,                        
+      19 +    borderRadius: 12,                                          
+      20 +    padding: 12,                                               
+      21 +    gap: 12,                                                   
+      22 +  },                                                           
+      23 +});                                                            
+  ⎿  Created src/components/product/trust-bar.tsx +55
+       1 +import { ScrollView, StyleSheet, Text, View } from 'react-nativ
+         +e';                                                            
+       2 +                                                               
+       3 +import { BrandColors, BrandFonts } from '@/constants/brand';   
+       4 +                                                               
+       5 +import { ShieldIcon, StarIcon, TruckIcon } from './icons';     
+       6 +                                                               
+       7 +export function TrustBar() {                                   
+       8 +  return (                                                     
+       9 +    <ScrollView                                                
+      10 +      horizontal                                               
+      11 +      showsHorizontalScrollIndicator={false}                   
+      12 +      style={styles.bar}                                       
+      13 +      contentContainerStyle={styles.content}>                  
+      14 +      <View style={styles.item}>                               
+      15 +        <StarIcon size={13} color={BrandColors.star} />        
+      16 +        <Text style={styles.label}>4,8/5 Google (1514)</Text>  
+      17 +      </View>                                                  
+      18 +      <View style={styles.item}>                               
+      19 +        <ShieldIcon size={13} color={BrandColors.textTertiary} 
+         +/>                                                             
+      20 +        <Text style={styles.label}>2 lata gwarancji</Text>     
+      21 +      </View>                                                  
+      22 +      <View style={styles.item}>                               
+      23 +        <TruckIcon size={13} color={BrandColors.textTertiary} /
+         +>                                                              
+      24 +        <Text style={styles.label}>Błyskawiczna wysyłka</Text> 
+      25 +      </View>                                                  
+      26 +      <Text style={styles.label}>Ponad 2 mln klientów</Text>   
+      27 +    </ScrollView>                                              
+      28 +  );                                                           
+      29 +}                                                              
+      30 +                                                               
+      31 +const styles = StyleSheet.create({                             
+      32 +  bar: {                                                       
+      33 +    flexGrow: 0,                                               
+      34 +    backgroundColor: BrandColors.white,                        
+      35 +    borderBottomWidth: 1,                                      
+      36 +    borderBottomColor: BrandColors.border,                     
+      37 +  },                                                           
+      38 +  content: {                                                   
+      39 +    flexDirection: 'row',                                      
+      40 +    alignItems: 'center',                                      
+     … +15 lines (ctrl+o to expand)
+
+⏺ Bash(cat > product-gallery.tsx <<'EOF'
+      import { Image } from 'expo-image';…)
+  ⎿  Created src/components/product/product-gallery.tsx +135
+        1 +import { Image } from 'expo-image';                           
+        2 +import { StyleSheet, Text, View } from 'react-native';        
+        3 +                                                              
+        4 +import { BrandColors, BrandFonts } from '@/constants/brand';  
+        5 +                                                              
+        6 +import { HeartIcon } from './icons';                          
+        7 +                                                              
+        8 +const THUMBNAILS = [                                          
+        9 +  { source: require('@/assets/images/product/thumb-1.png'), la
+          +bel: 'Zdjęcie 1' },                                           
+       10 +  { source: require('@/assets/images/product/thumb-2.png'), la
+          +bel: 'Zdjęcie 2' },                                           
+       11 +  {                                                           
+       12 +    source: require('@/assets/images/product/thumb-technical.p
+          +ng'),                                                         
+       13 +    label: 'Zdjęcie 3 – rysunek techniczny',                  
+       14 +  },                                                          
+       15 +];                                                            
+       16 +                                                              
+       17 +export function ProductGallery() {                            
+       18 +  return (                                                    
+       19 +    <View style={styles.container}>                           
+       20 +      <View style={styles.stage}>                             
+       21 +        <Image                                                
+       22 +          source={require('@/assets/images/product/brake-pads.
+          +png')}                                                        
+       23 +          style={styles.mainImage}                            
+       24 +          contentFit="contain"                                
+       25 +          accessibilityLabel="Klocki hamulcowe Brembo P 68 062
+          + z czujnikiem zużycia"                                        
+       26 +        />                                                    
+       27 +        <Text style={styles.brand}>BREMBO</Text>              
+       28 +        <View style={styles.premiumTag}>                      
+       29 +          <Text style={styles.premiumText}>premium</Text>     
+       30 +        </View>                                               
+       31 +        <View                                                 
+       32 +          style={styles.favoriteButton}                       
+       33 +          accessibilityRole="button"                          
+       34 +          accessibilityLabel="Dodaj do ulubionych">           
+       35 +          <HeartIcon size={20} color={BrandColors.ink} />     
+       36 +        </View>                                               
+       37 +      </View>                                                 
+       38 +                                                              
+       39 +      <View style={styles.thumbnails}>                        
+       40 +        {THUMBNAILS.map((thumbnail, index) => (               
+     … +95 lines (ctrl+o to expand)
+  ⎿  Created src/components/product/product-summary.tsx +99
+       1 +import { StyleSheet, Text, View } from 'react-native';         
+       2 +                                                               
+       3 +import { BrandColors, BrandFonts } from '@/constants/brand';   
+       4 +                                                               
+       5 +import { FlameIcon, TagIcon } from './icons';                  
+       6 +import { StarRating } from './star-rating';                    
+       7 +                                                               
+       8 +export function ProductSummary() {                             
+       9 +  return (                                                     
+      10 +    <View style={styles.container}>                            
+      11 +      <View style={styles.bestsellerBadge}>                    
+      12 +        <TagIcon size={12} color={BrandColors.white} strokeWidt
+         +h={2.4} />                                                     
+      13 +        <Text style={styles.bestsellerText}>najczęściej kupowan
+         +e</Text>                                                       
+      14 +      </View>                                                  
+      15 +                                                               
+      16 +      <Text style={styles.title} accessibilityRole="header">   
+      17 +        Klocki hamulcowe przód z czujnikiem P 68 062 Brembo    
+      18 +      </Text>                                                  
+      19 +      <Text style={styles.variant}>Numer wariantu: 508919</Text
+         +>                                                              
+      20 +                                                               
+      21 +      <View style={styles.ratingRow}>                          
+      22 +        <StarRating />                                         
+      23 +        <Text style={styles.reviewsLink} numberOfLines={1}>    
+      24 +          4,6/5 (82 opinie)                                    
+      25 +        </Text>                                                
+      26 +        <View style={styles.purchasedPill}>                    
+      27 +          <FlameIcon size={17} color={BrandColors.accent} />   
+      28 +          <Text style={styles.purchasedText} numberOfLines={1}>
+      29 +            89 osób kupiło                                     
+      30 +          </Text>                                              
+      31 +        </View>                                                
+      32 +      </View>                                                  
+      33 +    </View>                                                    
+      34 +  );                                                           
+      35 +}                                                              
+      36 +                                                               
+      37 +const styles = StyleSheet.create({                             
+      38 +  container: {                                                 
+      39 +    gap: 8,                                                    
+      40 +    borderTopWidth: 1,                                         
+     … +59 lines (ctrl+o to expand)
+  ⎿  Created src/components/product/star-rating.tsx +24
+       1 +import { StyleSheet, View } from 'react-native';               
+       2 +                                                               
+       3 +import { BrandColors } from '@/constants/brand';               
+       4 +                                                               
+       5 +import { StarIcon, StarOutlineIcon } from './icons';           
+       6 +                                                               
+       7 +export function StarRating() {                                 
+       8 +  return (                                                     
+       9 +    <View style={styles.stars} accessibilityRole="image" access
+         +ibilityLabel="Ocena 4,6 na 5">                                 
+      10 +      <StarIcon size={15} color={BrandColors.rating} />        
+      11 +      <StarIcon size={15} color={BrandColors.rating} />        
+      12 +      <StarIcon size={15} color={BrandColors.rating} />        
+      13 +      <StarIcon size={15} color={BrandColors.rating} />        
+      14 +      <StarOutlineIcon size={15} color={BrandColors.rating} /> 
+      15 +    </View>                                                    
+      16 +  );                                                           
+      17 +}                                                              
+      18 +                                                               
+      19 +const styles = StyleSheet.create({                             
+      20 +  stars: {                                                     
+      21 +    flexDirection: 'row',                                      
+      22 +    gap: 1,                                                    
+      23 +  },                                                           
+      24 +});                                                            
+
+⏺ Now the purchase card pieces (stock, price, quantity, add-to-cart, InPost
+  banner).
+
+⏺ Bash(cat > availability-row.tsx <<'EOF'
+      import { StyleSheet, Text, View } from 'react-native';…)
+  ⎿  Created src/components/product/add-to-cart-button.tsx +31
+       1 +import { StyleSheet, Text, View } from 'react-native';         
+       2 +                                                               
+       3 +import { BrandColors, BrandFonts } from '@/constants/brand';   
+       4 +                                                               
+       5 +import { CartIcon } from './icons';                            
+       6 +                                                               
+       7 +export function AddToCartButton() {                            
+       8 +  return (                                                     
+       9 +    <View style={styles.button} accessibilityRole="button">    
+      10 +      <CartIcon size={20} color={BrandColors.white} strokeWidth
+         +={2.2} />                                                      
+      11 +      <Text style={styles.label}>Dodaj do koszyka</Text>       
+      12 +    </View>                                                    
+      13 +  );                                                           
+      14 +}                                                              
+      15 +                                                               
+      16 +const styles = StyleSheet.create({                             
+      17 +  button: {                                                    
+      18 +    height: 52,                                                
+      19 +    borderRadius: 8,                                           
+      20 +    backgroundColor: BrandColors.accent,                       
+      21 +    flexDirection: 'row',                                      
+      22 +    alignItems: 'center',                                      
+      23 +    justifyContent: 'center',                                  
+      24 +    gap: 10,                                                   
+      25 +  },                                                           
+      26 +  label: {                                                     
+      27 +    fontFamily: BrandFonts.bold,                               
+      28 +    fontSize: 16,                                              
+      29 +    color: BrandColors.white,                                  
+      30 +  },                                                           
+      31 +});                                                            
+  ⎿  Created src/components/product/availability-row.tsx +54
+       1 +import { StyleSheet, Text, View } from 'react-native';         
+       2 +                                                               
+       3 +import { BrandColors, BrandFonts } from '@/constants/brand';   
+       4 +                                                               
+       5 +import { CheckIcon } from './icons';                           
+       6 +                                                               
+       7 +export function AvailabilityRow() {                            
+       8 +  return (                                                     
+       9 +    <View style={styles.row}>                                  
+      10 +      <View style={styles.stockPill}>                          
+      11 +        <View style={styles.stockDot} />                       
+      12 +        <Text style={styles.text}>Dostępny</Text>              
+      13 +      </View>                                                  
+      14 +      <View style={styles.shipping}>                           
+      15 +        <CheckIcon size={13} color={BrandColors.success} stroke
+         +Width={2.6} />                                                 
+      16 +        <Text style={styles.text}>Wysyłka w 24h</Text>         
+      17 +      </View>                                                  
+      18 +    </View>                                                    
+      19 +  );                                                           
+      20 +}                                                              
+      21 +                                                               
+      22 +const styles = StyleSheet.create({                             
+      23 +  row: {                                                       
+      24 +    flexDirection: 'row',                                      
+      25 +    flexWrap: 'wrap',                                          
+      26 +    alignItems: 'center',                                      
+      27 +    gap: 10,                                                   
+      28 +  },                                                           
+      29 +  stockPill: {                                                 
+      30 +    flexDirection: 'row',                                      
+      31 +    alignItems: 'center',                                      
+      32 +    gap: 6,                                                    
+      33 +    backgroundColor: BrandColors.successBackground,            
+      34 +    paddingVertical: 4,                                        
+      35 +    paddingHorizontal: 10,                                     
+      36 +    borderRadius: 12,                                          
+      37 +  },                                                           
+      38 +  stockDot: {                                                  
+      39 +    width: 6,                                                  
+      40 +    height: 6,                                                 
+     … +14 lines (ctrl+o to expand)
+  ⎿  Created src/components/product/inpost-banner.tsx +63
+       1 +import { StyleSheet, Text, View } from 'react-native';         
+       2 +                                                               
+       3 +import { BrandColors, BrandFonts } from '@/constants/brand';   
+       4 +                                                               
+       5 +import { ChevronRightIcon } from './icons';                    
+       6 +                                                               
+       7 +export function InpostBanner() {                               
+       8 +  return (                                                     
+       9 +    <View style={styles.banner} accessibilityRole="link">      
+      10 +      <View style={styles.priceTag}>                           
+      11 +        <Text style={styles.priceTagLabel}>PACZKOMAT</Text>    
+      12 +        <Text style={styles.priceTagValue}>8,99 zł</Text>      
+      13 +      </View>                                                  
+      14 +      <Text style={styles.message}>                            
+      15 +        Paczkomat za 8,99 – bez limitu!{'\n'}                  
+      16 +        <Text style={styles.highlight}>Kup z InPost</Text>     
+      17 +      </Text>                                                  
+      18 +      <ChevronRightIcon size={18} color={BrandColors.white} str
+         +okeWidth={2.2} />                                              
+      19 +    </View>                                                    
+      20 +  );                                                           
+      21 +}                                                              
+      22 +                                                               
+      23 +const styles = StyleSheet.create({                             
+      24 +  banner: {                                                    
+      25 +    flexDirection: 'row',                                      
+      26 +    alignItems: 'center',                                      
+      27 +    gap: 10,                                                   
+      28 +    backgroundColor: BrandColors.inpostDark,                   
+      29 +    borderRadius: 8,                                           
+      30 +    paddingVertical: 8,                                        
+      31 +    paddingHorizontal: 12,                                     
+      32 +  },                                                           
+      33 +  priceTag: {                                                  
+      34 +    backgroundColor: BrandColors.white,                        
+      35 +    borderRadius: 4,                                           
+      36 +    paddingVertical: 3,                                        
+      37 +    paddingHorizontal: 7,                                      
+      38 +  },                                                           
+      39 +  priceTagLabel: {                                             
+      40 +    fontFamily: BrandFonts.bold,                               
+     … +23 lines (ctrl+o to expand)
+  ⎿  Created src/components/product/purchase-card.tsx +62
+       1 +import { StyleSheet, Text, View } from 'react-native';         
+       2 +                                                               
+       3 +import { BrandColors, BrandFonts } from '@/constants/brand';   
+       4 +                                                               
+       5 +import { AddToCartButton } from './add-to-cart-button';        
+       6 +import { AvailabilityRow } from './availability-row';          
+       7 +import { InpostBanner } from './inpost-banner';                
+       8 +import { QuantityStepper } from './quantity-stepper';          
+       9 +import { SectionCard } from './section-card';                  
+      10 +                                                               
+      11 +export function PurchaseCard() {                               
+      12 +  return (                                                     
+      13 +    <SectionCard style={styles.card}>                          
+      14 +      <AvailabilityRow />                                      
+      15 +                                                               
+      16 +      <View style={styles.priceRow}>                           
+      17 +        <View style={styles.prices}>                           
+      18 +          <Text style={styles.price}>142,18 zł</Text>          
+      19 +          <Text style={styles.netPrice}>115,59 zł netto</Text> 
+      20 +          <Text style={styles.unitPrice}>1 komplet (1 szt.) · 1
+         +42,18 zł/szt.</Text>                                           
+      21 +        </View>                                                
+      22 +        <QuantityStepper />                                    
+      23 +      </View>                                                  
+      24 +                                                               
+      25 +      <AddToCartButton />                                      
+      26 +      <InpostBanner />                                         
+      27 +    </SectionCard>                                             
+      28 +  );                                                           
+      29 +}                                                              
+      30 +                                                               
+      31 +const styles = StyleSheet.create({                             
+      32 +  card: {                                                      
+      33 +    paddingVertical: 14,                                       
+      34 +  },                                                           
+      35 +  priceRow: {                                                  
+      36 +    flexDirection: 'row',                                      
+      37 +    alignItems: 'flex-end',                                    
+      38 +    justifyContent: 'space-between',                           
+      39 +    gap: 12,                                                   
+      40 +  },                                                           
+     … +22 lines (ctrl+o to expand)
+  ⎿  Created src/components/product/quantity-stepper.tsx +43
+       1 +import { StyleSheet, Text, View } from 'react-native';         
+       2 +                                                               
+       3 +import { BrandColors, BrandFonts } from '@/constants/brand';   
+       4 +                                                               
+       5 +import { MinusIcon, PlusIcon } from './icons';                 
+       6 +                                                               
+       7 +export function QuantityStepper() {                            
+       8 +  return (                                                     
+       9 +    <View style={styles.stepper}>                              
+      10 +      <View style={styles.button} accessibilityRole="button" ac
+         +cessibilityLabel="Zmniejsz ilość">                             
+      11 +        <MinusIcon size={18} color={BrandColors.ink} strokeWidt
+         +h={2.4} />                                                     
+      12 +      </View>                                                  
+      13 +      <Text style={styles.value}>1</Text>                      
+      14 +      <View style={styles.button} accessibilityRole="button" ac
+         +cessibilityLabel="Zwiększ ilość">                              
+      15 +        <PlusIcon size={18} color={BrandColors.ink} strokeWidth
+         +={2.4} />                                                      
+      16 +      </View>                                                  
+      17 +    </View>                                                    
+      18 +  );                                                           
+      19 +}                                                              
+      20 +                                                               
+      21 +const styles = StyleSheet.create({                             
+      22 +  stepper: {                                                   
+      23 +    flexDirection: 'row',                                      
+      24 +    alignItems: 'center',                                      
+      25 +    height: 46,                                                
+      26 +    borderWidth: 1,                                            
+      27 +    borderColor: BrandColors.borderStrong,                     
+      28 +    borderRadius: 8,                                           
+      29 +  },                                                           
+      30 +  button: {                                                    
+      31 +    width: 44,                                                 
+      32 +    height: 44,                                                
+      33 +    alignItems: 'center',                                      
+      34 +    justifyContent: 'center',                                  
+      35 +  },                                                           
+      36 +  value: {                                                     
+      37 +    width: 30,                                                 
+      38 +    textAlign: 'center',                                       
+      39 +    fontFamily: BrandFonts.bold,                               
+      40 +    fontSize: 16,                                              
+     … +3 lines (ctrl+o to expand)
+
+⏺ Now the vehicle fit, benefits list, expert help card, and sticky bottom bar.
+
+⏺ Bash(cat > vehicle-fit-card.tsx <<'EOF'
+      import { StyleSheet, Text, View } from 'react-native';…)
+  ⎿  Created src/components/product/expert-help-card.tsx +91
+       1 +import { StyleSheet, Text, View } from 'react-native';         
+       2 +                                                               
+       3 +import { BrandColors, BrandFonts } from '@/constants/brand';   
+       4 +                                                               
+       5 +import { ArrowRightIcon } from './icons';                      
+       6 +                                                               
+       7 +export function ExpertHelpCard() {                             
+       8 +  return (                                                     
+       9 +    <View style={styles.card}>                                 
+      10 +      {/* Picture slot for the advisor's photo. */}            
+      11 +      <View style={styles.avatar}>                             
+      12 +        <Text style={styles.avatarText}>Adam</Text>            
+      13 +      </View>                                                  
+      14 +                                                               
+      15 +      <View style={styles.content}>                            
+      16 +        <Text style={styles.title} accessibilityRole="header"> 
+      17 +          Nie masz pewności, jaką część wybrać?                
+      18 +        </Text>                                                
+      19 +        <Text style={styles.description}>                      
+      20 +          Adam pomoże Ci dobrać część do Twojego auta i sprawdz
+         +ić jej dopasowanie.                                            
+      21 +        </Text>                                                
+      22 +        <View style={styles.button} accessibilityRole="button">
+      23 +          <Text style={styles.buttonLabel}>Zacznij rozmowę</Tex
+         +t>                                                             
+      24 +          <ArrowRightIcon size={16} color={BrandColors.white} s
+         +trokeWidth={2.2} />                                            
+      25 +        </View>                                                
+      26 +      </View>                                                  
+      27 +    </View>                                                    
+      28 +  );                                                           
+      29 +}                                                              
+      30 +                                                               
+      31 +const styles = StyleSheet.create({                             
+      32 +  card: {                                                      
+      33 +    flexDirection: 'row',                                      
+      34 +    alignItems: 'flex-start',                                  
+      35 +    gap: 12,                                                   
+      36 +    backgroundColor: BrandColors.warmBackgroundLighter,        
+      37 +    borderWidth: 1,                                            
+      38 +    borderColor: BrandColors.warmBorder,                       
+      39 +    borderRadius: 12,                                          
+      40 +    paddingVertical: 14,                                       
+     … +51 lines (ctrl+o to expand)
+  ⎿  Created src/components/product/shop-benefits.tsx +121
+        1 +import type { ReactNode } from 'react';                       
+        2 +import { StyleSheet, Text, View } from 'react-native';        
+        3 +                                                              
+        4 +import { BrandColors, BrandFonts } from '@/constants/brand';  
+        5 +                                                              
+        6 +import { ChevronRightIcon, LockIcon, ReturnIcon, ShieldCheckIc
+          +on, TruckIcon } from './icons';                               
+        7 +import { SectionCard } from './section-card';                 
+        8 +                                                              
+        9 +const ICON_SIZE = 22;                                         
+       10 +const ICON_STROKE = 1.8;                                      
+       11 +                                                              
+       12 +export function ShopBenefits() {                              
+       13 +  return (                                                    
+       14 +    <SectionCard style={styles.card}>                         
+       15 +      <BenefitRow icon={<TruckIcon size={ICON_SIZE} strokeWidt
+          +h={ICON_STROKE} />}>                                          
+       16 +        <Text style={styles.title}>                           
+       17 +          Tania dostawa od <Text style={styles.price}>16,00 zł
+          +</Text>                                                       
+       18 +        </Text>                                               
+       19 +        <View style={styles.chips}>                           
+       20 +          <Chip label="DPD" />                                
+       21 +          <Chip label="InPost" />                             
+       22 +        </View>                                               
+       23 +      </BenefitRow>                                           
+       24 +                                                              
+       25 +      <BenefitRow icon={<LockIcon size={ICON_SIZE} strokeWidth
+          +={ICON_STROKE} />}>                                           
+       26 +        <Text style={styles.title}>Bezpieczne płatności</Text>
+       27 +        <View style={styles.chips}>                           
+       28 +          <Chip label="BLIK" />                               
+       29 +          <Chip label="Przelewy24" />                         
+       30 +          <Chip label="PayPo" />                              
+       31 +          <Chip label="Za pobraniem" />                       
+       32 +        </View>                                               
+       33 +      </BenefitRow>                                           
+       34 +                                                              
+       35 +      <BenefitRow icon={<ShieldCheckIcon size={ICON_SIZE} stro
+          +keWidth={ICON_STROKE} />}>                                    
+       36 +        <Text style={styles.title}>Gwarancja producenta</Text>
+       37 +        <Text style={styles.subtitle}>2 lata na reklamację</Te
+          +xt>                                                           
+       38 +      </BenefitRow>                                           
+       39 +                                                              
+       40 +      <BenefitRow icon={<ReturnIcon size={ICON_SIZE} strokeWid
+          +th={ICON_STROKE} />} isLast>                                  
+     … +81 lines (ctrl+o to expand)
+  ⎿  Created src/components/product/sticky-cart-bar.tsx +66
+       1 +import { StyleSheet, Text, View } from 'react-native';         
+       2 +                                                               
+       3 +import { BrandColors, BrandFonts } from '@/constants/brand';   
+       4 +import { BottomTabInset } from '@/constants/theme';            
+       5 +                                                               
+       6 +import { CartIcon } from './icons';                            
+       7 +                                                               
+       8 +export function StickyCartBar() {                              
+       9 +  return (                                                     
+      10 +    <View style={styles.bar}>                                  
+      11 +      <View style={styles.summary}>                            
+      12 +        <Text style={styles.price}>142,18 zł</Text>            
+      13 +        <Text style={styles.caption}>z VAT · 1 kpl.</Text>     
+      14 +      </View>                                                  
+      15 +      <View style={styles.button} accessibilityRole="button">  
+      16 +        <CartIcon size={19} color={BrandColors.white} strokeWid
+         +th={2.2} />                                                    
+      17 +        <Text style={styles.buttonLabel}>Dodaj do koszyka</Text
+         +>                                                              
+      18 +      </View>                                                  
+      19 +    </View>                                                    
+      20 +  );                                                           
+      21 +}                                                              
+      22 +                                                               
+      23 +const styles = StyleSheet.create({                             
+      24 +  bar: {                                                       
+      25 +    flexDirection: 'row',                                      
+      26 +    alignItems: 'center',                                      
+      27 +    gap: 14,                                                   
+      28 +    backgroundColor: BrandColors.white,                        
+      29 +    borderTopWidth: 1,                                         
+      30 +    borderTopColor: BrandColors.border,                        
+      31 +    boxShadow: '0 -4px 16px rgba(24, 33, 43, 0.08)',           
+      32 +    paddingTop: 10,                                            
+      33 +    paddingHorizontal: 16,                                     
+      34 +    // Leave room for the native tab bar that overlays the scre
+         +en.                                                            
+      35 +    paddingBottom: Math.max(BottomTabInset + 10, 24),          
+      36 +  },                                                           
+      37 +  summary: {                                                   
+      38 +    gap: 1,                                                    
+      39 +  },                                                           
+      40 +  price: {                                                     
+     … +26 lines (ctrl+o to expand)
+  ⎿  Created src/components/product/vehicle-fit-card.tsx +107
+        1 +import { StyleSheet, Text, View } from 'react-native';        
+        2 +                                                              
+        3 +import { BrandColors, BrandFonts } from '@/constants/brand';  
+        4 +                                                              
+        5 +import { CarIcon, CheckIcon, ChevronRightIcon } from './icons'
+          +;                                                             
+        6 +import { SectionCard } from './section-card';                 
+        7 +                                                              
+        8 +export function VehicleFitCard() {                            
+        9 +  return (                                                    
+       10 +    <SectionCard>                                             
+       11 +      <View style={styles.vehiclePicker} accessibilityRole="bu
+          +tton">                                                        
+       12 +        <View style={styles.carIconCircle}>                   
+       13 +          <CarIcon size={22} color={BrandColors.ink} />       
+       14 +        </View>                                               
+       15 +        <View style={styles.pickerText}>                      
+       16 +          <Text style={styles.pickerTitle}>Wybierz swój pojazd
+          +</Text>                                                       
+       17 +          <Text style={styles.pickerSubtitle}>aby sprawdzić, c
+          +zy ta część do niego pasuje</Text>                            
+       18 +        </View>                                               
+       19 +        <ChevronRightIcon size={18} color={BrandColors.accentD
+          +ark} strokeWidth={2.4} />                                     
+       20 +      </View>                                                 
+       21 +                                                              
+       22 +      <View style={styles.fitRow}>                            
+       23 +        <View style={styles.checkCircle}>                     
+       24 +          <CheckIcon size={18} color={BrandColors.success} str
+          +okeWidth={2.8} />                                             
+       25 +        </View>                                               
+       26 +        <View style={styles.fitInfo}>                         
+       27 +          <Text style={styles.fitTitle}>Pasuje do 89% samochod
+          +ów</Text>                                                     
+       28 +          <View style={styles.track}>                         
+       29 +            <View style={styles.trackFill} />                 
+       30 +          </View>                                             
+       31 +        </View>                                               
+       32 +      </View>                                                 
+       33 +    </SectionCard>                                            
+       34 +  );                                                          
+       35 +}                                                             
+       36 +                                                              
+       37 +const styles = StyleSheet.create({                            
+       38 +  vehiclePicker: {                                            
+       39 +    flexDirection: 'row',                                     
+       40 +    alignItems: 'center',                                     
+     … +67 lines (ctrl+o to expand)
+
+⏺ Bash(cd /Users/arturkesik/projects/2026/arturkesik-autofixer-demo && cat >
+      src/app/index.tsx <<'EOF'
+      import { StatusBar } from 'expo-status-bar';…)
+  ⎿  Montserrat_400Regular.ttf
+     Montserrat_400Regular.ttf.png
+     index.d.ts
+     … +22 lines (ctrl+o to expand)
+  ⎿  Created eslint.config.js +10
+       1 +// https://docs.expo.dev/guides/using-eslint/                  
+       2 +const { defineConfig } = require('eslint/config');             
+       3 +const expoConfig = require('eslint-config-expo/flat');         
+       4 +                                                               
+       5 +module.exports = defineConfig([                                
+       6 +  expoConfig,                                                  
+       7 +  {                                                            
+       8 +    ignores: ['dist/*'],                                       
+       9 +  },                                                           
+      10 +]);                                                            
+  ⎿  Updated package.json +2
+      31    },
+      32    "devDependencies": {
+      33      "@types/react": "~19.3.0",
+      34 +    "eslint": "^9.0.0",                                        
+      35 +    "eslint-config-expo": "~58.0.4",                           
+      36      "typescript": "~6.0.3"
+      37    },
+      38    "scripts": {
+  ⎿  Updated src/app/_layout.tsx +18
+      1 +import { Montserrat_400Regular } from '@expo-google-fonts/montse
+        +rrat/400Regular';                                               
+      2 +import { Montserrat_600SemiBold } from '@expo-google-fonts/monts
+        +errat/600SemiBold';                                             
+      3 +import { Montserrat_700Bold } from '@expo-google-fonts/montserra
+        +t/700Bold';                                                     
+      4 +import { Montserrat_800ExtraBold } from '@expo-google-fonts/mont
+        +serrat/800ExtraBold';                                           
+      5 +import { useFonts } from 'expo-font';                           
+      6  import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-rou
+         ter';
+      7  import * as SplashScreen from 'expo-splash-screen';
+      8  import { useColorScheme } from 'react-native';
+     ...
+      14 
+      15  export default function TabLayout() {
+      16    const colorScheme = useColorScheme();
+      17 +  const [fontsLoaded, fontError] = useFonts({                  
+      18 +    Montserrat_400Regular,                                     
+      19 +    Montserrat_600SemiBold,                                    
+      20 +    Montserrat_700Bold,                                        
+      21 +    Montserrat_800ExtraBold,                                   
+      22 +  });                                                          
+      23 +                                                               
+      24 +  // Keep the splash screen up until the brand font is ready   
+      25 +  // (AnimatedSplashOverlay hides it once mounted).            
+      26 +  if (!fontsLoaded && !fontError) {                            
+      27 +    return null;                                               
+      28 +  }                                                            
+      29 +                                                               
+      30    return (
+      31      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme :
+          DefaultTheme}>
+      32        <AnimatedSplashOverlay />
+  ⎿  Updated src/app/index.tsx +41 -82
+       1 -import * as Device from 'expo-device';                         
+       2 -import { Platform, StyleSheet } from 'react-native';           
+       3 -import { SafeAreaView } from 'react-native-safe-area-context'; 
+       1 +import { StatusBar } from 'expo-status-bar';                   
+       2 +import { ScrollView, StyleSheet, View } from 'react-native';   
+       3 
+       5 -import { AnimatedIcon } from '@/components/animated-icon';     
+       6 -import { HintRow } from '@/components/hint-row';               
+       7 -import { ThemedText } from '@/components/themed-text';         
+       8 -import { ThemedView } from '@/components/themed-view';         
+       9 -import { WebBadge } from '@/components/web-badge';             
+      10 -import { BottomTabInset, MaxContentWidth, Spacing } from '@/con
+         -stants/theme';                                                 
+      11 -                                                               
+      12 -function getDevMenuHint() {                                    
+      13 -  if (Platform.OS === 'web') {                                 
+      14 -    return <ThemedText type="small">use browser devtools</Theme
+         -dText>;                                                        
+      15 -  }                                                            
+      16 -  if (Device.isDevice) {                                       
+      17 -    return (                                                   
+      18 -      <ThemedText type="small">                                
+      19 -        shake device or press <ThemedText type="code">m</Themed
+         -Text> in terminal                                              
+      20 -      </ThemedText>                                            
+      21 -    );                                                         
+      22 -  }                                                            
+      23 -  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+
+         -m)' : 'cmd+d';                                                 
+      24 -  return (                                                     
+      25 -    <ThemedText type="small">                                  
+      26 -      press <ThemedText type="code">{shortcut}</ThemedText>    
+      27 -    </ThemedText>                                              
+      28 -  );                                                           
+      29 -}                                                              
+       4 +import { Breadcrumbs } from '@/components/product/breadcrumbs';
+       5 +import { ExpertHelpCard } from '@/components/product/expert-hel
+         +p-card';                                                       
+       6 +import { ProductGallery } from '@/components/product/product-ga
+         +llery';                                                        
+       7 +import { ProductHeader } from '@/components/product/product-hea
+         +der';                                                          
+       8 +import { ProductSummary } from '@/components/product/product-su
+         +mmary';                                                        
+       9 +import { PurchaseCard } from '@/components/product/purchase-car
+         +d';                                                            
+      10 +import { SectionCard } from '@/components/product/section-card'
+         +;                                                              
+      11 +import { ShopBenefits } from '@/components/product/shop-benefit
+         +s';                                                            
+      12 +import { StickyCartBar } from '@/components/product/sticky-cart
+         +-bar';                                                         
+     … +99 lines (ctrl+o to expand)
+  ⎿  … +1 file changed
+     package-lock.json
+  ⎿  (timeout 5m)
+
+⏺ Typecheck passes. expo lint had no ESLint config yet, so on its first run it
+  installed eslint and eslint-config-expo and created a config. I'm running it
+  again to get real results.
+
+⏺ Bash(npx expo lint 2>&1 | tail -20; git status --short)  ⎿   M app.json
+      M package-lock.json
+      M package.json
+     … +7 lines (ctrl+o to expand)
+
+⏺ Lint is clean. Next I'm checking that the iOS bundle builds, so the asset and
+  font imports are confirmed to resolve.
+
+⏺ Bash(npx expo export --platform ios --output-dir
+      /private/tmp/claude-501/s/125961877334/scratchpad/export 2>&1 | grep -vE
+      "^\s*$" | tail -12)
+  ⎿  node_modules/expo-router/assets/react-navigation/elements/back-icon-ma
+     sk.png (653B)
+     node_modules/expo-router/assets/react-navigation/elements/back-icon.pn
+     … +14 lines (ctrl+o to expand)
+  ⎿  (timeout 5m)
+
+⏺ The product page from temp/Design.html is now the HomeScreen, split into
+  separate components. All values are fixed from the design: quantity 1, cart
+  badge 0, favourite not filled, no press handlers. Typecheck and lint pass, and
+  the iOS bundle builds. I haven't run it on a device or simulator, so I
+  haven't checked how it looks against the design.
+
+  Before you run it: I added react-native-svg, which has native code. Because
+  you use a development build (expo run:ios), the app needs a rebuild (npm run 
+  ios or npm run android) before the icons will render.
+
+  Structure
+  - src/app/index.tsx: the screen only puts the sections together. The dark
+    header stays fixed at the top, the content scrolls, and the "Dodaj do
+    koszyka" bar stays fixed at the bottom.
+  - src/components/product/: one file per part of the page. That covers the
+    header, the trust bar, the breadcrumbs, the gallery and summary, the
+    purchase card and its pieces, the vehicle-fit card, the benefits list, the
+    expert help card, the bottom bar and the icons.
+  - src/constants/brand.ts: the design's colours and fonts.
+
+  The only shared pieces are SectionCard (the white rounded card used by several
+  sections) and the icon components. Small helpers used in only one place, like
+  the benefit row and the payment chips, stay inside the file that uses them.
+
+  Assets and dependencies
+  - Images: I pulled the product photo and the three thumbnails out of the HTML
+    file into assets/images/product/.
+  - Icons: the design's SVG icons are recreated with react-native-svg, installed
+    with npx expo install.
+  - Font: I added the Montserrat font package and load the four weights the
+    design uses in src/app/_layout.tsx. The splash screen stays up until the
+    font has loaded.
+
+  Things to know
+  - npx expo lint installed eslint and eslint-config-expo on its first run and
+    created eslint.config.js, because the project had no ESLint setup yet.
+  - The Home/Explore tab bar is still there, so the bottom bar sits just above
+    it. Remove the tabs if this screen should be full-screen.
+  - I left the old starter components (AnimatedIcon, HintRow, WebBadge) in
+    place. They're no longer used by HomeScreen, and I didn't check whether
+    anything else still imports them.
+  - I haven't committed anything.
+
+✻ Churned for 5m 4s · done 1:45 PM
+
+※ recap: The product page design is now the HomeScreen, built from separate components; typecheck and lint pass, but I haven't seen it on a device. Next, rebuild the app with npm run ios so the new icon library works, then compare it to the design. (turn off recaps in /config)
+
+❯ In hero image, allow clicking second and third image to switch currently      
+  displayed image. Also allow to swipe left-right for the same                  
+
+  Read 2 files (ctrl+o to expand)
+
+⏺ The design only includes images 2 and 3 as 61×61 thumbnails, so they'll look
+  soft when shown full size. I'll build the switching now and point that out at
+  the end. Here's the current gallery:
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Bash(cd /Users/arturkesik/projects/2026/arturkesik-autofixer-demo/src/componen
+      ts/product && cat > gallery-images.ts <<'EOF'
+      import type { ImageSource } from 'expo-im…)
+  ⎿  src/components/product/product-gallery.tsx(30,24): error TS2339: Prope
+     rty 'scrollTo' does not exist on type '((props: Omit<ScrollViewProps,
+     "ref"> & { ref?: Ref<ScrollViewInstance> | undefined; }) => ReactNode)
+     … +17 lines (ctrl+o to expand)
+  ⎿  Created src/components/product/gallery-images.ts +27
+       1 +import type { ImageSource } from 'expo-image';                 
+       2 +                                                               
+       3 +export type GalleryImage = {                                   
+       4 +  source: ImageSource;                                         
+       5 +  thumbnail: ImageSource;                                      
+       6 +  label: string;                                               
+       7 +};                                                             
+       8 +                                                               
+       9 +// Only 61×61 versions of photos 2 and 3 came with the design. 
+         +Swap in                                                        
+      10 +// full-resolution files when they are available.              
+      11 +export const PRODUCT_IMAGES: GalleryImage[] = [                
+      12 +  {                                                            
+      13 +    source: require('@/assets/images/product/brake-pads.png'), 
+      14 +    thumbnail: require('@/assets/images/product/thumb-1.png'), 
+      15 +    label: 'Zdjęcie 1',                                        
+      16 +  },                                                           
+      17 +  {                                                            
+      18 +    source: require('@/assets/images/product/thumb-2.png'),    
+      19 +    thumbnail: require('@/assets/images/product/thumb-2.png'), 
+      20 +    label: 'Zdjęcie 2',                                        
+      21 +  },                                                           
+      22 +  {                                                            
+      23 +    source: require('@/assets/images/product/thumb-technical.pn
+         +g'),                                                           
+      24 +    thumbnail: require('@/assets/images/product/thumb-technical
+         +.png'),                                                        
+      25 +    label: 'Zdjęcie 3 – rysunek techniczny',                   
+      26 +  },                                                           
+      27 +];                                                             
+  ⎿  Created src/components/product/gallery-thumbnails.tsx +67
+       1 +import { Image } from 'expo-image';                            
+       2 +import { Pressable, StyleSheet, Text, View } from 'react-native
+         +';                                                             
+       3 +                                                               
+       4 +import { BrandColors, BrandFonts } from '@/constants/brand';   
+       5 +                                                               
+       6 +import type { GalleryImage } from './gallery-images';          
+       7 +                                                               
+       8 +type GalleryThumbnailsProps = {                                
+       9 +  images: GalleryImage[];                                      
+      10 +  activeIndex: number;                                         
+      11 +  onSelect: (index: number) => void;                           
+      12 +};                                                             
+      13 +                                                               
+      14 +export function GalleryThumbnails({ images, activeIndex, onSele
+         +ct }: GalleryThumbnailsProps) {                                
+      15 +  return (                                                     
+      16 +    <View style={styles.row}>                                  
+      17 +      {images.map((image, index) => {                          
+      18 +        const isActive = index === activeIndex;                
+      19 +        return (                                               
+      20 +          <Pressable                                           
+      21 +            key={image.label}                                  
+      22 +            onPress={() => onSelect(index)}                    
+      23 +            style={[styles.thumbnail, isActive && styles.thumbn
+         +ailActive]}                                                    
+      24 +            accessibilityRole="button"                         
+      25 +            accessibilityLabel={image.label}                   
+      26 +            accessibilityState={{ selected: isActive }}>       
+      27 +            <Image source={image.thumbnail} style={styles.image
+         +} contentFit="contain" />                                      
+      28 +          </Pressable>                                         
+      29 +        );                                                     
+      30 +      })}                                                      
+      31 +      <Text style={styles.counter}>                            
+      32 +        {activeIndex + 1} / {images.length}                    
+      33 +      </Text>                                                  
+      34 +    </View>                                                    
+      35 +  );                                                           
+      36 +}                                                              
+      37 +                                                               
+      38 +const styles = StyleSheet.create({                             
+      39 +  row: {                                                       
+      40 +    flexDirection: 'row',                                      
+     … +27 lines (ctrl+o to expand)
+  ⎿  Updated src/components/product/product-gallery.tsx +78 -59
+       1  import { Image } from 'expo-image';
+       2 -import { StyleSheet, Text, View } from 'react-native';         
+       2 +import { useRef, useState } from 'react';                      
+       3 +import {                                                       
+       4 +  ScrollView,                                                  
+       5 +  StyleSheet,                                                  
+       6 +  Text,                                                        
+       7 +  View,                                                        
+       8 +  type LayoutChangeEvent,                                      
+       9 +  type NativeScrollEvent,                                      
+      10 +  type NativeSyntheticEvent,                                   
+      11 +} from 'react-native';                                         
+      12 
+      13  import { BrandColors, BrandFonts } from '@/constants/brand';
+      14 
+      15 +import { PRODUCT_IMAGES } from './gallery-images';             
+      16 +import { GalleryThumbnails } from './gallery-thumbnails';      
+      17  import { HeartIcon } from './icons';
+      18 
+       8 -const THUMBNAILS = [                                           
+       9 -  { source: require('@/assets/images/product/thumb-1.png'), lab
+         -el: 'Zdjęcie 1' },                                             
+      10 -  { source: require('@/assets/images/product/thumb-2.png'), lab
+         -el: 'Zdjęcie 2' },                                             
+      11 -  {                                                            
+      12 -    source: require('@/assets/images/product/thumb-technical.pn
+         -g'),                                                           
+      13 -    label: 'Zdjęcie 3 – rysunek techniczny',                   
+      14 -  },                                                           
+      15 -];                                                             
+      19 +const STAGE_HEIGHT = 210;                                      
+      20 
+      21  export function ProductGallery() {
+      22 +  const scrollRef = useRef<ScrollView>(null);                  
+      23 +  const [pageWidth, setPageWidth] = useState(0);               
+      24 +  const [activeIndex, setActiveIndex] = useState(0);           
+      25 +                                                               
+      26 +  const handleLayout = (event: LayoutChangeEvent) => {         
+      27 +    const width = event.nativeEvent.layout.width;              
+      28 +    setPageWidth(width);                                       
+      29 +    // Keep the current slide in place if the width changes (e.
+         +g. rotation).                                                  
+      30 +    scrollRef.current?.scrollTo({ x: activeIndex * width, anima
+         +ted: false });                                                 
+      31 +  };                                                           
+     … +132 lines (ctrl+o to expand)
+  ⎿  (timeout 5m)
+
+⏺ In this React Native version, ScrollView is a function component, so its ref
+  type has changed. Let me find the right type to use:
+
+  Searched for 2 patterns (ctrl+o to expand)
+
+⏺ Bash(sed -i '' -e 's/  type NativeSyntheticEvent,/  type
+      NativeSyntheticEvent,\n  type ScrollViewInstance,/' -e
+      's/useRef<ScrollView>(null)/useRef<ScrollViewInstance…)
+  ⎿  Updated src/components/product/product-gallery.tsx +2 -1
+       8    type LayoutChangeEvent,
+       9    type NativeScrollEvent,
+      10    type NativeSyntheticEvent,
+      11 +  type ScrollViewInstance,                                     
+      12  } from 'react-native';
+      13 
+      14  import { BrandColors, BrandFonts } from '@/constants/brand';
+     ...
+      20  const STAGE_HEIGHT = 210;
+      21 
+      22  export function ProductGallery() {
+      22 -  const scrollRef = useRef<ScrollView>(null);                  
+      23 +  const scrollRef = useRef<ScrollViewInstance>(null);          
+      24    const [pageWidth, setPageWidth] = useState(0);
+      25    const [activeIndex, setActiveIndex] = useState(0);
+      26 
+  ⎿  (timeout 5m)
+
+⏺ You can now switch the hero image by tapping any of the three thumbnails or by
+  swiping left and right. The orange border on the thumbnails and the "1 / 3"
+  counter follow whichever image is showing. Typecheck and lint pass, but I
+  haven't tried the swipe or the taps on a device or simulator.
+
+  Low-resolution images: the design only came with images 2 and 3 as 61×61
+  thumbnails. They now fill the large hero area, so they'll look blurry. If you
+  have full-size files, change the source entries in
+  src/components/product/gallery-images.ts; nothing else needs to change.
+
+  How it works:
+  - Swiping: the hero area is a horizontal paging ScrollView that snaps to one
+    image at a time. The current image updates while you scroll, so it also
+    works on web.
+  - Tapping a thumbnail: it animates the hero to that image.
+  - Overlays: the BREMBO label, the "premium" tag and the heart button stay
+    fixed on top while the images move. Touches pass through the label and the
+    tag, so you can start a swipe on them. Swipes that start on the heart button
+    may not register.
+
+  Files:
+  - product-gallery.tsx: holds the current-image state and the swipeable area.
+  - gallery-thumbnails.tsx (new): the thumbnail row and the counter.
+  - gallery-images.ts (new): the list of images.
+
+  One other change: in this React Native version, a ScrollView ref needs the
+  ScrollViewInstance type, so I used that.
+
+✻ Cooked for 1m 5s · done 2:02 PM
+
+❯ when I click the thumbnails it laggs a lot and the orange border flashes      
+
+⏺ The flash and most of the lag come from the same cause. When you tap a
+  thumbnail, the code sets that image as active right away. The onScroll handler
+  then recalculates the active image on every frame of the scroll animation and
+  overwrites it. Tapping image 3 from image 1 makes the border jump 3 → 1 → 2 →
+  3, and each jump re-renders the whole gallery mid-animation.
+
+  The fix: while a scroll started by a tap is running, the scroll handler leaves
+  the active image alone.
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Update(src/components/product/product-gallery.tsx)
+  ⎿  Added 23 lines, removed 1 line
+      31      scrollRef.current?.scrollTo({ x: activeIndex * width, anima
+          ted: false });
+      32    };
+      33 
+      34 +  // Slide we're animating to after a thumbnail tap. While set,
+         + scroll events                                                 
+      35 +  // must not touch the active index, otherwise it jumps throug
+         +h every slide                                                  
+      36 +  // the animation passes (the thumbnail border flashes and the
+         + gallery                                                       
+      37 +  // re-renders mid-animation).                                
+      38 +  const scrollTargetRef = useRef<number | null>(null);         
+      39 +                                                               
+      40    const handleScroll = (event: NativeSyntheticEvent<NativeScrol
+          lEvent>) => {
+      41      if (pageWidth === 0) return;
+      36 -    const index = Math.round(event.nativeEvent.contentOffset.x 
+         -/ pageWidth);                                                  
+      42 +    const offsetX = event.nativeEvent.contentOffset.x;         
+      43 +                                                               
+      44 +    if (scrollTargetRef.current !== null) {                    
+      45 +      if (Math.abs(offsetX - scrollTargetRef.current * pageWidt
+         +h) < 1) {                                                      
+      46 +        scrollTargetRef.current = null;                        
+      47 +      }                                                        
+      48 +      return;                                                  
+      49 +    }                                                          
+      50 +                                                               
+      51 +    const index = Math.round(offsetX / pageWidth);             
+      52      setActiveIndex(Math.min(Math.max(index, 0), PRODUCT_IMAGES.
+          length - 1));
+      53    };
+      54 
+      55 +  // A swipe takes over from an in-flight thumbnail animation. 
+      56 +  const handleScrollBeginDrag = () => {                        
+      57 +    scrollTargetRef.current = null;                            
+      58 +  };                                                           
+      59 +                                                               
+      60    const selectImage = (index: number) => {
+      61 +    if (index === activeIndex) return;                         
+      62 +    scrollTargetRef.current = index;                           
+      63      setActiveIndex(index);
+      64      scrollRef.current?.scrollTo({ x: index * pageWidth, animate
+          d: true });
+      65    };
+
+⏺ Update(src/components/product/product-gallery.tsx)
+  ⎿  Added 1 line
+      73            pagingEnabled
+      74            showsHorizontalScrollIndicator={false}
+      75            onScroll={handleScroll}
+      76 +          onScrollBeginDrag={handleScrollBeginDrag}            
+      77            scrollEventThrottle={16}>
+      78            {PRODUCT_IMAGES.map((image, index) => (
+      79              <View key={image.label} style={[styles.slide, { wid
+          th: pageWidth }]}>
+
+⏺ Bash(npx tsc --noEmit 2>&1 | tail; npx expo lint 2>&1 | tail)
+  ⎿  (No output)
+  ⎿  (timeout 5m)
+
+⏺ I've fixed the thumbnail flashing, which should also take care of most of the
+  lag. Typecheck and lint pass, but I haven't tried it on a device, so please
+  tap through the thumbnails and confirm.
+
+  Cause: tapping a thumbnail marked that image as active, then started scrolling
+  to it. While the scroll animated, the swipe-tracking code recalculated the
+  active image on every frame and overwrote your choice. Going from image 1 to
+  image 3, the border jumped 3 → 1 → 2 → 3, and each jump re-rendered the whole
+  gallery in the middle of the animation.
+
+  Fix (in src/components/product/product-gallery.tsx):
+  - Tap: the gallery now remembers which image it's scrolling to. Until the
+    scroll reaches it, the swipe tracking leaves the active image alone, so the
+    border moves once, straight to the image you tapped.
+  - Swipe during the animation: if you start swiping before the scroll finishes,
+    your swipe takes over and tracking works as before.
+  - Same image: tapping the thumbnail that's already active now does nothing.
+
+  Swiping works the same as before.
+
+  If it still feels slow, try a release build (npx expo run:ios --configuration 
+  Release). A development build can make scroll animations look laggy.
+
+✻ Crunched for 36s · done 2:04 PM
+
+❯ Allow number of items to be increased and decreased. When user clicks "Dodaj  
+  do koszyka" I need drawer from the bottom to come up. Inside Write            
+  "Użytkownik {random_generated_name} właśnie kupił                             
+  {random_generated_product_name}". Put an image of the current product image   
+  below. And then add a random generated chart with 7 numbers "sprzedaż w tym   
+  tygodniu" and auto generate numbers from 10k-100k each day. Please first plan 
+  how you are going to do it. Especially mention which libraries you want to    
+  install before you do so                                                      
+
+  Listed 1 directory (ctrl+o to expand)
+
+⏺ The installed @expo/ui package includes a cross-platform BottomSheet. Let me
+  check its props and whether it works on web:
+
+⏺ Bash(cd /Users/arturkesik/projects/2026/arturkesik-autofixer-demo/node_modules
+      /@expo/ui/build/universal && cat BottomSheet/index.d.ts
+      BottomSheet/utils.d.ts; ls Bott…)
+  ⎿  import type { BottomSheetProps } from './types';
+     /**
+      * A modal sheet that slides up from the bottom of the screen.
+     … +63 lines (ctrl+o to expand)
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ Here's the plan. You don't need to install anything new. Everything uses
+  packages already in package.json:
+
+  ┌───────────┬────────────────────────┬────────────────────────────────────┐
+  │   Need    │        Package         │               Status               │
+  ├───────────┼────────────────────────┼────────────────────────────────────┤
+  │ Bottom    │ @expo/ui → BottomSheet │ Already installed, and was in the  │
+  │ drawer    │                        │ project before I started           │
+  ├───────────┼────────────────────────┼────────────────────────────────────┤
+  │ Chart     │ react-native-svg       │ Already installed (added for the   │
+  │           │                        │ icons)                             │
+  ├───────────┼────────────────────────┼────────────────────────────────────┤
+  │ Random    │ none, just short local │ —                                  │
+  │ names     │  lists                 │                                    │
+  └───────────┴────────────────────────┴────────────────────────────────────┘
+
+  Libraries I considered and decided against:
+  - Drawer: @gorhom/bottom-sheet and an Expo Router formSheet route. @expo/ui's
+    BottomSheet gives the native sheet on iOS (SwiftUI) and Android (Compose),
+    and a web version. That includes drag-to-dismiss, the grabber and
+    tap-outside to close. A formSheet route would also mean restructuring the
+    routes into a Stack wrapping the tabs, which isn't worth it for one sheet.
+  - Chart: victory-native needs Skia, which is a heavy native module.
+    react-native-gifted-charts adds dependencies. A 7-bar chart is a few Rects
+    in SVG, and I'll follow the dataviz skill for the styling.
+  - Random names: @faker-js/faker is several MB. Two short Polish lists give
+    better results anyway.
+
+  1. Quantity stepper
+
+  - State: HomeScreen holds quantity, clamped to 1–99 as in the design's own
+    logic. It's passed to PurchaseCard → QuantityStepper, which gets onIncrease
+    / onDecrease.
+  - Buttons: become Pressable. "−" is dimmed and disabled at 1, "+" at 99.
+  - Bottom bar: shows z VAT · {quantity} kpl. (the design already has {{qty}}
+    there). The bar's price becomes the total (142,18 zł × quantity, Polish
+    number format).
+  - Purchase card: the big price stays the per-item price, since that's what its
+    "1 komplet (1 szt.) · 142,18 zł/szt." line describes.
+
+  2. Opening the drawer
+
+  - Buttons: both "Dodaj do koszyka" buttons (purchase card and bottom bar)
+    become Pressables that open it.
+  - State: HomeScreen holds isCartSheetOpen.
+  - Current image: I'll move the gallery's current-image index up into
+    HomeScreen, so the drawer can show the image that's on screen.
+    ProductGallery gets activeIndex and onActiveIndexChange as props.
+
+  3. Drawer content
+
+  New src/components/product/added-to-cart-sheet.tsx, which wraps <BottomSheet 
+  isPresented onDismiss>:
+  - Text: "Użytkownik {name} właśnie kupił {product}", with the random parts in
+    bold.
+  - Image: the product image currently shown in the gallery.
+  - Chart: the weekly sales chart below.
+  - New data each time: the name, product and chart numbers are generated when
+    the drawer opens. Opening it again gives new values instead of new values on
+    every re-render.
+
+  New src/utils/random-purchase.ts:
+  - randomCustomerName(): Polish first name plus last initial, e.g. "Katarzyna
+    W."
+  - randomProductName(): built from realistic part types and brands, e.g.
+    "Tarcza hamulcowa TRW DF4823".
+  - randomWeeklySales(): 7 whole numbers from 10 000 to 100 000, labelled Pn,
+    Wt, Śr, Cz, Pt, So, Nd.
+
+  4. Chart
+
+  New src/components/product/weekly-sales-chart.tsx:
+  - Titled "Sprzedaż w tym tygodniu", with 7 bars drawn in react-native-svg.
+  - Each bar has its value above it, shortened (e.g. "45 tys.").
+  - The brand colours and font are used, and the bars scale to the drawer's
+    width.
+
+  5. Checks
+
+  I'll run typecheck and lint and bundle the app. @expo/ui has native code, but
+  it was in package.json before I started. If your current development build
+  includes it, no rebuild is needed.
+
+  Shall I go ahead with this plan, including making the bottom bar's price the
+  total for the selected quantity?
+
+✻ Sautéed for 45s · done 2:08 PM
+
+❯ go ahead                                                                      
+
+⏺ Skill(dataviz)  ⎿  Loaded skill
+
+⏺ Bash(cd /private/tmp/claude-501/bundled-skills/2.1.340/87d55a7874a19d0217b0e9e
+      9556798af/dataviz && grep -n -i -A3 "direct label\|bar\b\|value
+      label\|4px\|baseline" r…)
+  ⎿  10:| Bar / column | **<= 24px thick** (cap it - never fill the slot; l
+     et the band's leftover be air); **4px rounded data-end, square at the
+     baseline**; grows from a single baseline |
+     … +52 lines (ctrl+o to expand)
+  ⎿  Shell cwd was reset to 
+     /Users/arturkesik/projects/2026/arturkesik-autofixer-demo
+
+⏺ The brand orange passes the palette check on white, so I'm applying the
+  skill's bar rules (24px max width, rounded tops, value label only on the
+  selected bar) as I write the chart and its random-data helpers. · summary
+
+⏺ Bash(mkdir -p src/utils && cat > src/utils/random-purchase.ts <<'EOF'
+      const FIRST_NAMES = […)
+  ⎿  3.10.2
+
+     1421,80 zł
+  ⎿  Created src/utils/format.ts +21
+       1 +const priceFormatter = new Intl.NumberFormat('pl-PL', {        
+       2 +  style: 'currency',                                           
+       3 +  currency: 'PLN',                                             
+       4 +});                                                            
+       5 +                                                               
+       6 +const integerFormatter = new Intl.NumberFormat('pl-PL', { maxim
+         +umFractionDigits: 0 });                                        
+       7 +                                                               
+       8 +/** e.g. 142.18 → "142,18 zł" */                               
+       9 +export function formatPrice(value: number) {                   
+      10 +  return priceFormatter.format(value);                         
+      11 +}                                                              
+      12 +                                                               
+      13 +/** e.g. 45230 → "45 230" */                                   
+      14 +export function formatInteger(value: number) {                 
+      15 +  return integerFormatter.format(value);                       
+      16 +}                                                              
+      17 +                                                               
+      18 +/** e.g. 45230 → "45 tys." */                                  
+      19 +export function formatThousands(value: number) {               
+      20 +  return `${Math.round(value / 1000)} tys.`;                   
+      21 +}                                                              
+  ⎿  Created src/utils/random-purchase.ts +65
+       1 +const FIRST_NAMES = [                                          
+       2 +  'Anna', 'Katarzyna', 'Magdalena', 'Agnieszka', 'Joanna', 'Mon
+         +ika', 'Ewa', 'Natalia',                                        
+       3 +  'Piotr', 'Krzysztof', 'Tomasz', 'Paweł', 'Marcin', 'Michał', 
+         +'Łukasz', 'Jakub',                                             
+       4 +  'Adam', 'Kamil', 'Bartosz', 'Wojciech',                      
+       5 +];                                                             
+       6 +                                                               
+       7 +const LAST_INITIALS = 'ABCDGJKLMNPRSTWZ';                      
+       8 +                                                               
+       9 +const PART_TYPES = [                                           
+      10 +  'Klocki hamulcowe',                                          
+      11 +  'Tarcza hamulcowa',                                          
+      12 +  'Filtr oleju',                                               
+      13 +  'Filtr powietrza',                                           
+      14 +  'Świeca zapłonowa',                                          
+      15 +  'Amortyzator',                                               
+      16 +  'Pasek rozrządu',                                            
+      17 +  'Pompa wody',                                                
+      18 +  'Wahacz',                                                    
+      19 +  'Żarówka H7',                                                
+      20 +];                                                             
+      21 +                                                               
+      22 +const BRANDS = ['Brembo', 'TRW', 'Bosch', 'ATE', 'Mann-Filter',
+         + 'NGK', 'Sachs', 'Gates', 'Febi', 'Valeo'];                    
+      23 +                                                               
+      24 +export const WEEK_DAYS = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', '
+         +Nd'] as const;                                                 
+      25 +                                                               
+      26 +export type DailySales = {                                     
+      27 +  day: (typeof WEEK_DAYS)[number];                             
+      28 +  value: number;                                               
+      29 +};                                                             
+      30 +                                                               
+      31 +export type RandomPurchase = {                                 
+      32 +  customerName: string;                                        
+      33 +  productName: string;                                         
+      34 +  weeklySales: DailySales[];                                   
+      35 +};                                                             
+      36 +                                                               
+      37 +function randomInt(min: number, max: number) {                 
+      38 +  return Math.floor(Math.random() * (max - min + 1)) + min;    
+      39 +}                                                              
+      40 +                                                               
+     … +25 lines (ctrl+o to expand)
+
+⏺ Bash(cat > src/components/product/weekly-sales-chart.tsx <<'EOF'
+      import { useState } from 'react';…)
+  ⎿  Created src/components/product/added-to-cart-sheet.tsx +74
+       1 +import { BottomSheet } from '@expo/ui';                        
+       2 +import { Image, type ImageSource } from 'expo-image';          
+       3 +import { StyleSheet, Text, View } from 'react-native';         
+       4 +                                                               
+       5 +import { BrandColors, BrandFonts } from '@/constants/brand';   
+       6 +import type { RandomPurchase } from '@/utils/random-purchase'; 
+       7 +                                                               
+       8 +import { WeeklySalesChart } from './weekly-sales-chart';       
+       9 +                                                               
+      10 +type AddedToCartSheetProps = {                                 
+      11 +  isPresented: boolean;                                        
+      12 +  onDismiss: () => void;                                       
+      13 +  purchase: RandomPurchase | null;                             
+      14 +  imageSource: ImageSource;                                    
+      15 +};                                                             
+      16 +                                                               
+      17 +export function AddedToCartSheet({                             
+      18 +  isPresented,                                                 
+      19 +  onDismiss,                                                   
+      20 +  purchase,                                                    
+      21 +  imageSource,                                                 
+      22 +}: AddedToCartSheetProps) {                                    
+      23 +  return (                                                     
+      24 +    <BottomSheet                                               
+      25 +      isPresented={isPresented}                                
+      26 +      onDismiss={onDismiss}                                    
+      27 +      containerColor={BrandColors.white}                       
+      28 +      contentPadding={{ top: 8, bottom: 24, left: 16, right: 16
+         + }}>                                                           
+      29 +      {purchase && (                                           
+      30 +        <View style={styles.content}>                          
+      31 +          <Text style={styles.message}>                        
+      32 +            Użytkownik <Text style={styles.highlight}>{purchase
+         +.customerName}</Text> właśnie kupił{' '}                       
+      33 +            <Text style={styles.highlight}>{purchase.productNam
+         +e}</Text>                                                      
+      34 +          </Text>                                              
+      35 +                                                               
+      36 +          <View style={styles.imageFrame}>                     
+      37 +            <Image source={imageSource} style={styles.image} co
+         +ntentFit="contain" />                                          
+      38 +          </View>                                              
+      39 +                                                               
+      40 +          <WeeklySalesChart data={purchase.weeklySales} />     
+     … +34 lines (ctrl+o to expand)
+  ⎿  Created src/components/product/weekly-sales-chart.tsx +180
+        1 +import { useState } from 'react';                             
+        2 +import { StyleSheet, Text, View, type LayoutChangeEvent } from
+          + 'react-native';                                              
+        3 +import Svg, { Line, Path, Rect } from 'react-native-svg';     
+        4 +                                                              
+        5 +import { BrandColors, BrandFonts } from '@/constants/brand';  
+        6 +import { formatInteger, formatThousands } from '@/utils/format
+          +';                                                            
+        7 +import type { DailySales } from '@/utils/random-purchase';    
+        8 +                                                              
+        9 +const CHART_HEIGHT = 140;                                     
+       10 +const LABEL_SPACE = 20; // room above the tallest bar for the 
+          +selected value                                                
+       11 +const MAX_BAR_WIDTH = 24;                                     
+       12 +const CORNER_RADIUS = 4;                                      
+       13 +const Y_MAX = 100_000; // fixed scale so weeks are comparable 
+          +between openings                                              
+       14 +                                                              
+       15 +type WeeklySalesChartProps = {                                
+       16 +  data: DailySales[];                                         
+       17 +};                                                            
+       18 +                                                              
+       19 +/** Column path with a rounded data-end and a square baseline.
+          + */                                                           
+       20 +function columnPath(x: number, y: number, width: number, heigh
+          +t: number) {                                                  
+       21 +  const r = Math.min(CORNER_RADIUS, height, width / 2);       
+       22 +  const bottom = y + height;                                  
+       23 +  return [                                                    
+       24 +    `M${x},${bottom}`,                                        
+       25 +    `V${y + r}`,                                              
+       26 +    `Q${x},${y} ${x + r},${y}`,                               
+       27 +    `H${x + width - r}`,                                      
+       28 +    `Q${x + width},${y} ${x + width},${y + r}`,               
+       29 +    `V${bottom}`,                                             
+       30 +    'Z',                                                      
+       31 +  ].join(' ');                                                
+       32 +}                                                             
+       33 +                                                              
+       34 +export function WeeklySalesChart({ data }: WeeklySalesChartPro
+          +ps) {                                                         
+       35 +  const [width, setWidth] = useState(0);                      
+       36 +  const peakIndex = data.reduce((best, d, i) => (d.value > dat
+          +a[best].value ? i : best), 0);                                
+       37 +  const [selectedIndex, setSelectedIndex] = useState(peakIndex
+          +);                                                            
+       38 +                                                              
+       39 +  const total = data.reduce((sum, d) => sum + d.value, 0);    
+       40 +  const selected = data[selectedIndex];                       
+     … +140 lines (ctrl+o to expand)
+
+⏺ The chart and the drawer are written. Next I'm connecting the quantity
+  stepper, both "Dodaj do koszyka" buttons and the gallery to state in
+  HomeScreen.
+
+⏺ Bash(cd /Users/arturkesik/projects/2026/arturkesik-autofixer-demo/src/componen
+      ts/product && cat > quantity-stepper.tsx <<'EOF'
+      import { Pressable, StyleSheet, Text,…)
+  ⎿  23:  activeIndex: number;
+     28:  activeIndex,
+     29:  onActiveIndexChange: setActiveIndex,
+     … +17 lines (ctrl+o to expand)
+  ⎿  Updated src/components/product/add-to-cart-button.tsx +14 -4
+       1 -import { StyleSheet, Text, View } from 'react-native';         
+       1 +import { Pressable, StyleSheet, Text } from 'react-native';    
+       2 
+       3  import { BrandColors, BrandFonts } from '@/constants/brand';
+       4 
+       5  import { CartIcon } from './icons';
+       6 
+       7 -export function AddToCartButton() {                            
+       7 +type AddToCartButtonProps = {                                  
+       8 +  onPress: () => void;                                         
+       9 +};                                                             
+      10 +                                                               
+      11 +export function AddToCartButton({ onPress }: AddToCartButtonPro
+         +ps) {                                                          
+      12    return (
+       9 -    <View style={styles.button} accessibilityRole="button">    
+      13 +    <Pressable                                                 
+      14 +      onPress={onPress}                                        
+      15 +      style={({ pressed }) => [styles.button, pressed && styles
+         +.buttonPressed]}                                               
+      16 +      accessibilityRole="button">                              
+      17        <CartIcon size={20} color={BrandColors.white} strokeWidth
+          ={2.2} />
+      18        <Text style={styles.label}>Dodaj do koszyka</Text>
+      12 -    </View>                                                    
+      19 +    </Pressable>                                               
+      20    );
+      21  }
+      22 
+     ...
+      30      justifyContent: 'center',
+      31      gap: 10,
+      32    },
+      33 +  buttonPressed: {                                             
+      34 +    opacity: 0.85,                                             
+      35 +  },                                                           
+      36    label: {
+      37      fontFamily: BrandFonts.bold,
+      38      fontSize: 16,
+  ⎿  Updated src/components/product/product-gallery.tsx +9 -2
+      19 
+      20  const STAGE_HEIGHT = 210;
+      21 
+      22 -export function ProductGallery() {                             
+      22 +type ProductGalleryProps = {                                   
+      23 +  activeIndex: number;                                         
+      24 +  onActiveIndexChange: (index: number) => void;                
+      25 +};                                                             
+      26 +                                                               
+      27 +export function ProductGallery({                               
+      28 +  activeIndex,                                                 
+      29 +  onActiveIndexChange: setActiveIndex,                         
+      30 +}: ProductGalleryProps) {                                      
+      31    const scrollRef = useRef<ScrollViewInstance>(null);
+      32    const [pageWidth, setPageWidth] = useState(0);
+      25 -  const [activeIndex, setActiveIndex] = useState(0);           
+      33 
+      34    const handleLayout = (event: LayoutChangeEvent) => {
+      35      const width = event.nativeEvent.layout.width;
+  ⎿  Updated src/components/product/purchase-card.tsx +10 -3
+       8  import { QuantityStepper } from './quantity-stepper';
+       9  import { SectionCard } from './section-card';
+      10 
+      11 -export function PurchaseCard() {                               
+      11 +type PurchaseCardProps = {                                     
+      12 +  quantity: number;                                            
+      13 +  onDecrease: () => void;                                      
+      14 +  onIncrease: () => void;                                      
+      15 +  onAddToCart: () => void;                                     
+      16 +};                                                             
+      17 +                                                               
+      18 +export function PurchaseCard({ quantity, onDecrease, onIncrease
+         +, onAddToCart }: PurchaseCardProps) {                          
+      19    return (
+      20      <SectionCard style={styles.card}>
+      21        <AvailabilityRow />
+     ...
+      26            <Text style={styles.netPrice}>115,59 zł netto</Text>
+      27            <Text style={styles.unitPrice}>1 komplet (1 szt.) · 1
+          42,18 zł/szt.</Text>
+      28          </View>
+      22 -        <QuantityStepper />                                    
+      29 +        <QuantityStepper quantity={quantity} onDecrease={onDecr
+         +ease} onIncrease={onIncrease} />                               
+      30        </View>
+      31 
+      25 -      <AddToCartButton />                                      
+      32 +      <AddToCartButton onPress={onAddToCart} />                
+      33        <InpostBanner />
+      34      </SectionCard>
+      35    );
+  ⎿  Updated src/components/product/quantity-stepper.tsx +36 -7
+       1 -import { StyleSheet, Text, View } from 'react-native';         
+       1 +import { Pressable, StyleSheet, Text, View } from 'react-native
+         +';                                                             
+       2 
+       3  import { BrandColors, BrandFonts } from '@/constants/brand';
+       4 
+       5  import { MinusIcon, PlusIcon } from './icons';
+       6 
+       7 -export function QuantityStepper() {                            
+       7 +export const MIN_QUANTITY = 1;                                 
+       8 +export const MAX_QUANTITY = 99;                                
+       9 +                                                               
+      10 +type QuantityStepperProps = {                                  
+      11 +  quantity: number;                                            
+      12 +  onDecrease: () => void;                                      
+      13 +  onIncrease: () => void;                                      
+      14 +};                                                             
+      15 +                                                               
+      16 +export function QuantityStepper({ quantity, onDecrease, onIncre
+         +ase }: QuantityStepperProps) {                                 
+      17 +  const canDecrease = quantity > MIN_QUANTITY;                 
+      18 +  const canIncrease = quantity < MAX_QUANTITY;                 
+      19 +                                                               
+      20    return (
+      21      <View style={styles.stepper}>
+      10 -      <View style={styles.button} accessibilityRole="button" ac
+         -cessibilityLabel="Zmniejsz ilość">                             
+      22 +      <Pressable                                               
+      23 +        onPress={onDecrease}                                   
+      24 +        disabled={!canDecrease}                                
+      25 +        style={[styles.button, !canDecrease && styles.buttonDis
+         +abled]}                                                        
+      26 +        accessibilityRole="button"                             
+      27 +        accessibilityLabel="Zmniejsz ilość"                    
+      28 +        accessibilityState={{ disabled: !canDecrease }}>       
+      29          <MinusIcon size={18} color={BrandColors.ink} strokeWidt
+          h={2.4} />
+      12 -      </View>                                                  
+      13 -      <Text style={styles.value}>1</Text>                      
+      14 -      <View style={styles.button} accessibilityRole="button" ac
+         -cessibilityLabel="Zwiększ ilość">                              
+      30 +      </Pressable>                                             
+      31 +      <Text style={styles.value} accessibilityLiveRegion="polit
+         +e">                                                            
+      32 +        {quantity}                                             
+      33 +      </Text>                                                  
+      34 +      <Pressable                                               
+     … +21 lines (ctrl+o to expand)
+  ⎿  Updated src/components/product/sticky-cart-bar.tsx +19 -6
+       1 -import { StyleSheet, Text, View } from 'react-native';         
+       1 +import { Pressable, StyleSheet, Text, View } from 'react-native
+         +';                                                             
+       2 
+       3  import { BrandColors, BrandFonts } from '@/constants/brand';
+       4  import { BottomTabInset } from '@/constants/theme';
+       5 +import { formatPrice } from '@/utils/format';                  
+       6 
+       7  import { CartIcon } from './icons';
+       8 
+       8 -export function StickyCartBar() {                              
+       9 +type StickyCartBarProps = {                                    
+      10 +  totalPrice: number;                                          
+      11 +  quantity: number;                                            
+      12 +  onAddToCart: () => void;                                     
+      13 +};                                                             
+      14 +                                                               
+      15 +export function StickyCartBar({ totalPrice, quantity, onAddToCa
+         +rt }: StickyCartBarProps) {                                    
+      16    return (
+      17      <View style={styles.bar}>
+      18        <View style={styles.summary}>
+      12 -        <Text style={styles.price}>142,18 zł</Text>            
+      13 -        <Text style={styles.caption}>z VAT · 1 kpl.</Text>     
+      19 +        <Text style={styles.price}>{formatPrice(totalPrice)}</T
+         +ext>                                                           
+      20 +        <Text style={styles.caption}>z VAT · {quantity} kpl.</T
+         +ext>                                                           
+      21        </View>
+      15 -      <View style={styles.button} accessibilityRole="button">  
+      22 +      <Pressable                                               
+      23 +        onPress={onAddToCart}                                  
+      24 +        style={({ pressed }) => [styles.button, pressed && styl
+         +es.buttonPressed]}                                             
+      25 +        accessibilityRole="button">                            
+      26          <CartIcon size={19} color={BrandColors.white} strokeWid
+          th={2.2} />
+      27          <Text style={styles.buttonLabel}>Dodaj do koszyka</Text
+          >
+      18 -      </View>                                                  
+      28 +      </Pressable>                                             
+      29      </View>
+      30    );
+      31  }
+     ...
+      68      borderRadius: 8,
+      69      backgroundColor: BrandColors.accent,
+      70    },
+     … +6 lines (ctrl+o to expand)
+
+⏺ Bash(cd /Users/arturkesik/projects/2026/arturkesik-autofixer-demo && cat >
+      src/app/index.tsx <<'EOF'
+      import { StatusBar } from 'expo-status-bar';…)
+  ⎿  Updated src/app/index.tsx +43 -3
+       1  import { StatusBar } from 'expo-status-bar';
+       2 +import { useState } from 'react';                              
+       3  import { ScrollView, StyleSheet, View } from 'react-native';
+       4 
+       5 +import { AddedToCartSheet } from '@/components/product/added-to
+         +-cart-sheet';                                                  
+       6  import { Breadcrumbs } from '@/components/product/breadcrumbs';
+       7  import { ExpertHelpCard } from '@/components/product/expert-hel
+          p-card';
+       8 +import { PRODUCT_IMAGES } from '@/components/product/gallery-im
+         +ages';                                                         
+       9  import { ProductGallery } from '@/components/product/product-ga
+          llery';
+      10  import { ProductHeader } from '@/components/product/product-hea
+          der';
+      11  import { ProductSummary } from '@/components/product/product-su
+          mmary';
+      12  import { PurchaseCard } from '@/components/product/purchase-car
+          d';
+      13 +import { MAX_QUANTITY, MIN_QUANTITY } from '@/components/produc
+         +t/quantity-stepper';                                           
+      14  import { SectionCard } from '@/components/product/section-card'
+          ;
+      15  import { ShopBenefits } from '@/components/product/shop-benefit
+          s';
+      16  import { StickyCartBar } from '@/components/product/sticky-cart
+          -bar';
+      17  import { TrustBar } from '@/components/product/trust-bar';
+      18  import { VehicleFitCard } from '@/components/product/vehicle-fi
+          t-card';
+      19  import { BrandColors } from '@/constants/brand';
+      20 +import { createRandomPurchase, type RandomPurchase } from '@/ut
+         +ils/random-purchase';                                          
+      21 +                                                               
+      22 +const UNIT_PRICE = 142.18;                                     
+      23 
+      24  export default function HomeScreen() {
+      25 +  const [quantity, setQuantity] = useState(MIN_QUANTITY);      
+      26 +  const [activeImageIndex, setActiveImageIndex] = useState(0); 
+      27 +  const [isCartSheetOpen, setIsCartSheetOpen] = useState(false)
+         +;                                                              
+      28 +  // Kept after closing so the sheet's content doesn't vanish m
+         +id-animation.                                                  
+      29 +  const [purchase, setPurchase] = useState<RandomPurchase | nul
+         +l>(null);                                                      
+      30 +                                                               
+      31 +  const decreaseQuantity = () => setQuantity((q) => Math.max(MI
+         +N_QUANTITY, q - 1));                                           
+      32 +  const increaseQuantity = () => setQuantity((q) => Math.min(MA
+         +X_QUANTITY, q + 1));                                           
+      33 +                                                               
+      34 +  const openCartSheet = () => {                                
+      35 +    setPurchase(createRandomPurchase());                       
+      36 +    setIsCartSheetOpen(true);                                  
+      37 +  };                                                           
+      38 +                                                               
+      39    return (
+      40      <View style={styles.screen}>
+     … +40 lines (ctrl+o to expand)
+  ⎿  (timeout 5m)
+
+⏺ Typecheck and lint pass. Next I'm running Prettier and bundling for both iOS
+  and Android, to confirm the @expo/ui sheet resolves on each.
+
+⏺ Bash(ls -a | grep -i prettier; npx prettier --print-width 100 --single-quote
+      --bracket-same-line --write src/app/index.tsx src/app/_layout.tsx
+      src/components/product…)
+  ⎿  src/components/product/icons.tsx 5ms
+     src/components/product/product-gallery.tsx 6ms
+     src/components/product/weekly-sales-chart.tsx 10ms
+     … +5 lines (ctrl+o to expand)
+  ⎿  Updated src/components/product/icons.tsx +6 -1
+      11 
+      12  type StrokeIconProps = IconProps & { children: ReactNode };
+      13 
+      14 -function StrokeIcon({ size = 24, color = BrandColors.ink, strok
+         -eWidth = 2, children }: StrokeIconProps) {                     
+      14 +function StrokeIcon({                                          
+      15 +  size = 24,                                                   
+      16 +  color = BrandColors.ink,                                     
+      17 +  strokeWidth = 2,                                             
+      18 +  children,                                                    
+      19 +}: StrokeIconProps) {                                          
+      20    return (
+      21      <Svg
+      22        width={size}
+  ⎿  Updated src/components/product/product-gallery.tsx +1 -5
+      112          </View>
+      113        </View>
+      114 
+      115 -      <GalleryThumbnails                                      
+      116 -        images={PRODUCT_IMAGES}                               
+      117 -        activeIndex={activeIndex}                             
+      118 -        onSelect={selectImage}                                
+      119 -      />                                                      
+      115 +      <GalleryThumbnails images={PRODUCT_IMAGES} activeIndex={
+          +activeIndex} onSelect={selectImage} />                        
+      116      </View>
+      117    );
+      118  }
+  ⎿  Updated src/components/product/weekly-sales-chart.tsx +1 -3
+      47    const barWidth = Math.min(MAX_BAR_WIDTH, slotWidth * 0.6);
+      48    const plotHeight = CHART_HEIGHT - LABEL_SPACE;
+      49 
+      50 -  const accessibilitySummary = data                            
+      51 -    .map((d) => `${d.day}: ${formatInteger(d.value)} zł`)      
+      52 -    .join(', ');                                               
+      50 +  const accessibilitySummary = data.map((d) => `${d.day}: ${for
+         +matInteger(d.value)} zł`).join(', ');                          
+      51 
+      52    return (
+      53      <View style={styles.container}>
+  ⎿  Updated src/utils/random-purchase.ts +32 -4
+       1  const FIRST_NAMES = [
+       2 -  'Anna', 'Katarzyna', 'Magdalena', 'Agnieszka', 'Joanna', 'Mon
+         -ika', 'Ewa', 'Natalia',                                        
+       3 -  'Piotr', 'Krzysztof', 'Tomasz', 'Paweł', 'Marcin', 'Michał', 
+         -'Łukasz', 'Jakub',                                             
+       4 -  'Adam', 'Kamil', 'Bartosz', 'Wojciech',                      
+       2 +  'Anna',                                                      
+       3 +  'Katarzyna',                                                 
+       4 +  'Magdalena',                                                 
+       5 +  'Agnieszka',                                                 
+       6 +  'Joanna',                                                    
+       7 +  'Monika',                                                    
+       8 +  'Ewa',                                                       
+       9 +  'Natalia',                                                   
+      10 +  'Piotr',                                                     
+      11 +  'Krzysztof',                                                 
+      12 +  'Tomasz',                                                    
+      13 +  'Paweł',                                                     
+      14 +  'Marcin',                                                    
+      15 +  'Michał',                                                    
+      16 +  'Łukasz',                                                    
+      17 +  'Jakub',                                                     
+      18 +  'Adam',                                                      
+      19 +  'Kamil',                                                     
+      20 +  'Bartosz',                                                   
+      21 +  'Wojciech',                                                  
+      22  ];
+      23 
+      24  const LAST_INITIALS = 'ABCDGJKLMNPRSTWZ';
+     ...
+      36    'Żarówka H7',
+      37  ];
+      38 
+      22 -const BRANDS = ['Brembo', 'TRW', 'Bosch', 'ATE', 'Mann-Filter',
+         - 'NGK', 'Sachs', 'Gates', 'Febi', 'Valeo'];                    
+      39 +const BRANDS = [                                               
+      40 +  'Brembo',                                                    
+      41 +  'TRW',                                                       
+      42 +  'Bosch',                                                     
+      43 +  'ATE',                                                       
+      44 +  'Mann-Filter',                                               
+      45 +  'NGK',                                                       
+      46 +  'Sachs',                                                     
+      47 +  'Gates',                                                     
+     … +6 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+
+⏺ The quantity buttons now work, both "Dodaj do koszyka" buttons open the
+  drawer, and the drawer shows the purchase message, the current product image
+  and the weekly sales chart. Typecheck and lint pass, and the iOS and Android
+  bundles build. I haven't run it on a device or simulator, so I haven't seen
+  the drawer or the chart on screen.
+
+  As planned, I didn't install any new libraries. The drawer is the BottomSheet
+  from @expo/ui, which was already in the project, and the chart is drawn with
+  react-native-svg.
+
+  Quantity
+  - The "−" and "+" buttons change the amount between 1 and 99. Each button is
+    dimmed when it hits its limit.
+  - The bottom bar now shows the total price for the quantity and z VAT · 
+    {quantity} kpl. The big price on the purchase card is still the price per
+    item.
+
+  Drawer
+  - Message: "Użytkownik Katarzyna W. właśnie kupił Tarcza hamulcowa TRW 
+    DF4823", with a random name and product from short Polish lists.
+  - Image: whichever product image is showing in the gallery at that moment.
+  - Chart: titled "Sprzedaż w tym tygodniu", with seven bars (Pn–Nd), each a
+    random number from 10 000 to 100 000, and the week's total in the header.
+  - Random data: generated each time the drawer opens, so every opening shows a
+    new name, product and set of numbers.
+  - Closing: swipe it down or tap outside it.
+
+  One change from the plan: I said each bar would show its value above it.
+  Instead only one bar is labelled at a time: the highest by default, and
+  tapping another bar shows that one's value. That follows the charting
+  guidelines I used, which advise against a number on every bar because it
+  clutters the chart. All seven values are still read out by screen readers. Say
+  if you want labels on every bar and I'll switch it.
+
+  New files:
+  - src/components/product/added-to-cart-sheet.tsx: the drawer.
+  - src/components/product/weekly-sales-chart.tsx: the chart.
+  - src/utils/random-purchase.ts: generates the name, product and sales numbers.
+  - src/utils/format.ts: formats prices and numbers the Polish way.
+
+  The quantity, the current gallery image and whether the drawer is open are now
+  kept in HomeScreen.
+
+  Rebuild: if your development build was made before I added react-native-svg in
+  the first change, you need to rebuild once. @expo/ui was already in
+  package.json when I started, so it shouldn't need one of its own.
+
+  The project has no Prettier config, so I formatted my files with settings
+  matching the existing code style (100-character lines, single quotes).
+
+✻ Churned for 2m 15s · done 2:11 PM
+
+❯ Fix the design. I need way more margins. Add a heading "Nowa sprzedaż!" to    
+  make it look more natural                                                     
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/components/product/added-to-cart-sheet.tsx'; s=open(p).read()…)
+  ⎿  136:    gap: 14,
+  ⎿  Updated src/components/product/added-to-cart-sheet.tsx +49 -11
+       5  import { BrandColors, BrandFonts } from '@/constants/brand';
+       6  import type { RandomPurchase } from '@/utils/random-purchase';
+       7 
+       8 +import { FlameIcon } from './icons';                           
+       9  import { WeeklySalesChart } from './weekly-sales-chart';
+      10 
+      11  type AddedToCartSheetProps = {
+     ...
+      26        isPresented={isPresented}
+      27        onDismiss={onDismiss}
+      28        containerColor={BrandColors.white}
+      28 -      contentPadding={{ top: 8, bottom: 24, left: 16, right: 16
+         - }}>                                                           
+      29 +      // Spacing is handled by our own container so it's identi
+         +cal on every platform.                                         
+      30 +      contentPadding={0}>                                      
+      31        {purchase && (
+      32          <View style={styles.content}>
+      31 -          <Text style={styles.message}>                        
+      32 -            Użytkownik <Text style={styles.highlight}>{purchase
+         -.customerName}</Text> właśnie kupił{' '}                       
+      33 -            <Text style={styles.highlight}>{purchase.productNam
+         -e}</Text>                                                      
+      34 -          </Text>                                              
+      33 +          <View style={styles.intro}>                          
+      34 +            <View style={styles.headingRow}>                   
+      35 +              <View style={styles.headingIcon}>                
+      36 +                <FlameIcon size={18} color={BrandColors.accent}
+         + />                                                            
+      37 +              </View>                                          
+      38 +              <Text style={styles.heading} accessibilityRole="h
+         +eader">                                                        
+      39 +                Nowa sprzedaż!                                 
+      40 +              </Text>                                          
+      41 +            </View>                                            
+      42 +            <Text style={styles.message}>                      
+      43 +              Użytkownik <Text style={styles.highlight}>{purcha
+         +se.customerName}</Text> właśnie kupił{' '}                     
+      44 +              <Text style={styles.highlight}>{purchase.productN
+         +ame}</Text>                                                    
+      45 +            </Text>                                            
+      46 +          </View>                                              
+      47 
+      48            <View style={styles.imageFrame}>
+      49              <Image source={imageSource} style={styles.image} co
+          ntentFit="contain" />
+     ...
+      58 
+      59  const styles = StyleSheet.create({
+      60    content: {
+      49 -    gap: 16,                                                   
+     … +51 lines (ctrl+o to expand)
+  ⎿  Updated src/components/product/weekly-sales-chart.tsx +1 -1
+      133 
+      134  const styles = StyleSheet.create({
+      135    container: {
+      136 -    gap: 8,                                                   
+      136 +    gap: 14,                                                  
+      137    },
+      138    header: {
+      139      flexDirection: 'row',
+  ⎿  (timeout 5m)
+
+⏺ I added more spacing throughout the "Dodaj do koszyka" drawer and put a "Nowa
+  sprzedaż!" heading at the top. Typecheck and lint pass, but I haven't looked
+  at it on a device, so open the drawer and tell me if it needs more or less
+  room.
+
+  Heading: "Nowa sprzedaż!" in large bold text, with a small orange flame icon
+  in a light orange circle (the same flame as the "89 osób kupiło" badge on the
+  product page). The purchase sentence now sits under it in a lighter grey, with
+  the name and product in bold.
+
+  Spacing:
+  - Edges: 24 on the sides and top and 40 at the bottom, up from 16 / 8 / 24.
+  - Between sections (text, image, chart): 28, up from 16.
+  - Image: 16 of padding inside its frame, up from 12.
+  - Chart: 14 between the chart title and the bars, up from 8.
+
+  I turned off the drawer's built-in padding (contentPadding={0}) and set the
+  spacing on the drawer's own content instead. Each platform adds a different
+  default padding, so this way the spacing is the same on iOS, Android and web.
+
+  All changes are in added-to-cart-sheet.tsx, plus the one spacing value in
+  weekly-sales-chart.tsx.
+
+✻ Cooked for 29s · done 2:14 PM
+
+※ recap: You're building the AutoFixer product page from the HTML design; I just added a "Nowa sprzedaż!" heading and more spacing to the "Dodaj do koszyka" drawer. Next, open the drawer on a device and check the spacing looks right. (turn off recaps in /config)
+
+❯               <Text style={styles.message}>                                   
+                  Użytkownik{" "}                                               
+                  <Text                                                         
+  style={styles.highlight}>{purchase.customerName}</Text>{" "}                  
+                  właśnie kupił{" "}                                            
+                  <Text style={styles.highlight}>{purchase.productName}</Text>  
+                </Text>                                                         
+  the text is not overflowing correctly and it gets cut in the right side by    
+  screen limit. Fix                                                             
+
+⏺ Bash(cat src/components/product/added-to-cart-sheet.tsx | sed -n 20,60p; sed
+      -n 1,80p node_modules/@expo/ui/build/universal/BottomSheet/index.ios.js;
+      grep -n "maxWid…)
+  ⎿    onDismiss,
+       purchase,
+       imageSource,
+     … +114 lines (ctrl+o to expand)
+
+⏺ The file has changed since my last edit: the image and the message now share a
+  messageAndImage container. Let me check its styles:
+
+⏺ Bash(sed -n 60,200p src/components/product/added-to-cart-sheet.tsx; git status
+      --short; ls -a | grep -i prettier)
+  ⎿            <WeeklySalesChart data={purchase.weeklySales} />
+             </View>
+           )}
+     … +66 lines (ctrl+o to expand)
+
+⏺ The text in the row overflows the screen because React Native children don't
+  shrink by default, so I'm giving it flex: 1 to wrap beside the image and
+  switching the row to alignItems: "center". · summary
+
+⏺ Update(src/components/product/added-to-cart-sheet.tsx)
+  ⎿  Added 5 lines, removed 4 lines
+       94      color: BrandColors.ink,
+       95    },
+       96    messageAndImage: {
+       97 -    display: "flex",                                          
+       97      flexDirection: "row",
+       98 +    alignItems: "center",                                     
+       99 +    gap: 12,                                                  
+      100    },
+      101    message: {
+      102 +    // Take only the width left next to the image and wrap wit
+          +hin it.                                                       
+      103 +    // Without this the Text keeps its single-line width and o
+          +verflows.                                                     
+      104 +    flex: 1,                                                  
+      105      fontFamily: BrandFonts.regular,
+      106      fontSize: 15,
+      107      lineHeight: 22,
+      104 -    marginTop: "auto",                                        
+      105 -    marginBottom: "auto",                                     
+      106 -    marginLeft: 12,                                           
+      108      color: BrandColors.textTertiary,
+      109    },
+      110    highlight: {
+
+⏺ Bash(npx tsc --noEmit && npx expo lint 2>&1 | tail -3)
+  ⎿  (No output)
+  ⎿  (timeout 5m)
+
+⏺ I fixed the purchase message so it wraps beside the image instead of running
+  off the right edge of the drawer. Typecheck and lint pass, but I haven't
+  checked it on a device.
+
+  Cause: in your layout the text sits in a row next to the 100×100 image. In
+  React Native, items in a row keep their natural width by default, so the text
+  stayed one line long and ran past the screen edge.
+
+  Fix (in src/components/product/added-to-cart-sheet.tsx):
+  - message: added flex: 1. The text now takes only the space left beside the
+    image and wraps onto more lines.
+  - messageAndImage: replaced the auto margins with alignItems: "center" and
+    gap: 12 on the row. The text stays vertically centred next to the image with
+    the same 12 gap, and removing the auto margins avoids sizing quirks on some
+    platforms.
+
+  I kept your double-quote style.
+
+  If it still cuts off on iPhone: the native sheet may not be passing a fixed
+  width down to its content. The next fix would be to set the drawer content's
+  width to the screen width. Tell me if that happens.
+
+✻ Baked for 28s · done 2:21 PM
+
+※ recap: You're turning the HTML design into a product page with a quantity stepper and an "Added to cart" drawer. I just made the drawer's purchase message wrap beside the image; next, open the drawer on a device and check it. (turn off recaps in /config)
+
+❯   intro: {                                                                    
+      gap: 10,                                                                  
+      display: "flex",                                                          
+      flexGrow: 1,                                                              
+      backgroundColor: "red",                                                   
+    },                                                                          
+  this should take full width but doesnt why?                                   
+⏺ The short answer: flexGrow works along the parent's main axis. Your content is
+  a column (React Native's default), so flexGrow: 1 makes intro grow in height,
+  not width. In a column, width comes from alignItems: 'stretch', which is
+  already the default. So intro already fills its parent's width, and the real
+  problem is that its parent isn't full width.
+
+  I think the cause is the drawer itself, though I'm going on the sheet code and
+  the clipping you saw rather than having measured it. On iOS, @expo/ui's
+  BottomSheet hosts our views inside SwiftUI, with fitToContents when no
+  snapPoints are set. I believe SwiftUI asks the React Native content for its
+  natural size, so React Native lays it out with no width limit. Every container
+  then shrinks to its widest child's natural width. That would also explain the
+  earlier clipping: with no width limit, the text never had a reason to wrap.
+
+  The fix I'd make is to give the drawer's root container an explicit width, so
+  everything below it has a real width to stretch to and wrap within:
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/components/product/added-to-cart-sheet.tsx'; s=open(p).read()…)
+  ⎿  Updated src/components/product/added-to-cart-sheet.tsx +7 -2
+      1  import { BottomSheet } from "@expo/ui";
+      2  import { Image, type ImageSource } from "expo-image";
+      3 -import { StyleSheet, Text, View } from "react-native";          
+      3 +import { StyleSheet, Text, useWindowDimensions, View } from "rea
+        +ct-native";                                                     
+      4 
+      5  import { BrandColors, BrandFonts } from "@/constants/brand";
+      6  import type { RandomPurchase } from "@/utils/random-purchase";
+     ...
+      21    purchase,
+      22    imageSource,
+      23  }: AddedToCartSheetProps) {
+      24 +  // The native sheet sizes its content to fit, so React Native
+         + lays it out                                                   
+      25 +  // with no width limit. Pin the root to the screen width so c
+         +hildren can                                                    
+      26 +  // stretch to it and text can wrap.                          
+      27 +  const { width: windowWidth } = useWindowDimensions();        
+      28 +                                                               
+      29    return (
+      30      <BottomSheet
+      31        isPresented={isPresented}
+     ...
+      35        contentPadding={0}
+      36      >
+      37        {purchase && (
+      33 -        <View style={styles.content}>                          
+      38 +        <View style={[styles.content, { width: windowWidth }]}>
+      39            <View style={styles.intro}>
+      40              <View style={styles.headingRow}>
+      41                <View style={styles.headingIcon}>
+  ⎿  (timeout 5m)
+
+⏺ To answer the question: flexGrow: 1 was never going to widen intro. Its
+  parent, content, is a column, so flexGrow grows height. A column child already
+  gets full width through the default alignItems: 'stretch', so intro was
+  filling its parent. It just looked narrow because content itself was narrow.
+
+  Why content is narrow: I believe the iOS drawer (SwiftUI, sized to fit its
+  content) lets React Native lay out the content with no width limit, so each
+  container shrinks to its widest child's natural width. That's my reading of
+  the @expo/ui sheet code, not something I measured, but it also explains the
+  text running off the edge earlier.
+
+  What I changed: in src/components/product/added-to-cart-sheet.tsx, the root
+  container now gets the screen width from useWindowDimensions(). Everything
+  inside it can stretch to that width, and the text has a limit to wrap at.
+  Typecheck and lint pass, but I haven't tried it on a device, so your red
+  background is the quick check: it should now span the full drawer.
+
+  Once it does, you can remove flexGrow: 1 and display: "flex" from intro.
+  flexGrow only makes it taller, and display: "flex" is already the default. I
+  left both, and the red background, in place since you're still debugging.
+
+  iPad and web: on iPad the drawer can be narrower than the screen, so this
+  width would be too wide there. If you support iPad, the fix is to measure the
+  drawer's own width instead.
+
+✻ Sautéed for 29s · done 2:25 PM
+
+❯ Add 1% of discount (max to 10%) for each item bought. Display it in the       
+  screen, when clicking + / - button.                                           
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ I'll put the discount maths in one helper and use it for both the purchase
+  card and the bottom bar:
+
+⏺ Bash(cat > src/utils/pricing.ts <<'EOF'
+      /** Quantity discount: 1% per item in the cart, capped at 10%. */…)
+  ⎿  20:import { calculateOrderPricing } from '@/utils/pricing';
+     32:  const pricing = calculateOrderPricing(UNIT_PRICE, quantity);
+     59:            pricing={pricing}
+     … +7 lines (ctrl+o to expand)
+  ⎿  Updated src/app/index.tsx +5 -3
+      17  import { TrustBar } from '@/components/product/trust-bar';
+      18  import { VehicleFitCard } from '@/components/product/vehicle-fi
+          t-card';
+      19  import { BrandColors } from '@/constants/brand';
+      20 +import { calculateOrderPricing } from '@/utils/pricing';       
+      21  import { createRandomPurchase, type RandomPurchase } from '@/ut
+          ils/random-purchase';
+      22 
+      23  const UNIT_PRICE = 142.18;
+     ...
+      29    // Kept after closing so the sheet's content doesn't vanish m
+          id-animation.
+      30    const [purchase, setPurchase] = useState<RandomPurchase | nul
+          l>(null);
+      31 
+      32 +  const pricing = calculateOrderPricing(UNIT_PRICE, quantity); 
+      33 +                                                               
+      34    const decreaseQuantity = () => setQuantity((q) => Math.max(MI
+          N_QUANTITY, q - 1));
+      35    const increaseQuantity = () => setQuantity((q) => Math.min(MA
+          X_QUANTITY, q + 1));
+      36 
+     ...
+      56              <ProductSummary />
+      57            </SectionCard>
+      58            <PurchaseCard
+      56 -            quantity={quantity}                                
+      59 +            pricing={pricing}                                  
+      60              onDecrease={decreaseQuantity}
+      61              onIncrease={increaseQuantity}
+      62              onAddToCart={openCartSheet}
+     ...
+      68        </ScrollView>
+      69 
+      70        <StickyCartBar
+      68 -        totalPrice={UNIT_PRICE * quantity}                     
+      69 -        quantity={quantity}                                    
+      71 +        pricing={pricing}                                      
+      72          onAddToCart={openCartSheet}
+      73        />
+      74 
+  ⎿  Updated src/components/product/purchase-card.tsx +16 -3
+       1  import { StyleSheet, Text, View } from 'react-native';
+       2 
+       3  import { BrandColors, BrandFonts } from '@/constants/brand';
+       4 +import type { OrderPricing } from '@/utils/pricing';           
+       5 
+       6  import { AddToCartButton } from './add-to-cart-button';
+       7  import { AvailabilityRow } from './availability-row';
+       8  import { InpostBanner } from './inpost-banner';
+       9 +import { QuantityDiscount } from './quantity-discount';        
+      10  import { QuantityStepper } from './quantity-stepper';
+      11  import { SectionCard } from './section-card';
+      12 
+      13  type PurchaseCardProps = {
+      12 -  quantity: number;                                            
+      14 +  pricing: OrderPricing;                                       
+      15    onDecrease: () => void;
+      16    onIncrease: () => void;
+      17    onAddToCart: () => void;
+      18  };
+      19 
+      18 -export function PurchaseCard({ quantity, onDecrease, onIncrease
+         -, onAddToCart }: PurchaseCardProps) {                          
+      20 +export function PurchaseCard({                                 
+      21 +  pricing,                                                     
+      22 +  onDecrease,                                                  
+      23 +  onIncrease,                                                  
+      24 +  onAddToCart,                                                 
+      25 +}: PurchaseCardProps) {                                        
+      26    return (
+      27      <SectionCard style={styles.card}>
+      28        <AvailabilityRow />
+     ...
+      33            <Text style={styles.netPrice}>115,59 zł netto</Text>
+      34            <Text style={styles.unitPrice}>1 komplet (1 szt.) · 1
+          42,18 zł/szt.</Text>
+      35          </View>
+      29 -        <QuantityStepper quantity={quantity} onDecrease={onDecr
+         -ease} onIncrease={onIncrease} />                               
+      36 +        <QuantityStepper                                       
+      37 +          quantity={pricing.quantity}                          
+      38 +          onDecrease={onDecrease}                              
+      39 +          onIncrease={onIncrease}                              
+      40 +        />                                                     
+      41        </View>
+     … +6 lines (ctrl+o to expand)
+  ⎿  Created src/components/product/quantity-discount.tsx +109
+        1 +import { StyleSheet, Text, View } from 'react-native';        
+        2 +                                                              
+        3 +import { BrandColors, BrandFonts } from '@/constants/brand';  
+        4 +import { formatPrice } from '@/utils/format';                 
+        5 +import { MAX_DISCOUNT_PERCENT, type OrderPricing } from '@/uti
+          +ls/pricing';                                                  
+        6 +                                                              
+        7 +import { TagIcon } from './icons';                            
+        8 +                                                              
+        9 +type QuantityDiscountProps = {                                
+       10 +  pricing: OrderPricing;                                      
+       11 +};                                                            
+       12 +                                                              
+       13 +export function QuantityDiscount({ pricing }: QuantityDiscount
+          +Props) {                                                      
+       14 +  const { quantity, subtotal, discountPercent, discountAmount,
+          + total } = pricing;                                           
+       15 +  const isMaxDiscount = discountPercent >= MAX_DISCOUNT_PERCEN
+          +T;                                                            
+       16 +                                                              
+       17 +  return (                                                    
+       18 +    <View style={styles.container} accessibilityLiveRegion="po
+          +lite">                                                        
+       19 +      <View style={styles.headerRow}>                         
+       20 +        <View style={styles.badge}>                           
+       21 +          <TagIcon size={12} color={BrandColors.white} strokeW
+          +idth={2.4} />                                                 
+       22 +          <Text style={styles.badgeText}>-{discountPercent}%</
+          +Text>                                                         
+       23 +        </View>                                               
+       24 +        <Text style={styles.title}>Rabat ilościowy</Text>     
+       25 +        <Text style={styles.savings}>-{formatPrice(discountAmo
+          +unt)}</Text>                                                  
+       26 +      </View>                                                 
+       27 +                                                              
+       28 +      <View style={styles.totalRow}>                          
+       29 +        <Text style={styles.totalLabel}>                      
+       30 +          Razem za {quantity} kpl.{' '}                       
+       31 +          <Text style={styles.subtotal}>{formatPrice(subtotal)
+          +}</Text>                                                      
+       32 +        </Text>                                               
+       33 +        <Text style={styles.total}>{formatPrice(total)}</Text>
+       34 +      </View>                                                 
+       35 +                                                              
+       36 +      <Text style={styles.hint}>                              
+       37 +        {isMaxDiscount                                        
+       38 +          ? `Masz maksymalny rabat ${MAX_DISCOUNT_PERCENT}%.` 
+       39 +          : `Dodaj kolejną sztukę, a rabat wzrośnie do ${disco
+          +untPercent + 1}%.`}                                           
+       40 +      </Text>                                                 
+     … +69 lines (ctrl+o to expand)
+  ⎿  Updated src/components/product/sticky-cart-bar.tsx +12 -5
+       3  import { BrandColors, BrandFonts } from '@/constants/brand';
+       4  import { BottomTabInset } from '@/constants/theme';
+       5  import { formatPrice } from '@/utils/format';
+       6 +import type { OrderPricing } from '@/utils/pricing';           
+       7 
+       8  import { CartIcon } from './icons';
+       9 
+      10  type StickyCartBarProps = {
+      10 -  totalPrice: number;                                          
+      11 -  quantity: number;                                            
+      11 +  pricing: OrderPricing;                                       
+      12    onAddToCart: () => void;
+      13  };
+      14 
+      15 -export function StickyCartBar({ totalPrice, quantity, onAddToCa
+         -rt }: StickyCartBarProps) {                                    
+      15 +export function StickyCartBar({ pricing, onAddToCart }: StickyC
+         +artBarProps) {                                                 
+      16    return (
+      17      <View style={styles.bar}>
+      18        <View style={styles.summary}>
+      19 -        <Text style={styles.price}>{formatPrice(totalPrice)}</T
+         -ext>                                                           
+      20 -        <Text style={styles.caption}>z VAT · {quantity} kpl.</T
+         -ext>                                                           
+      19 +        <Text style={styles.price}>{formatPrice(pricing.total)}
+         +</Text>                                                        
+      20 +        <Text style={styles.caption}>                          
+      21 +          z VAT · {pricing.quantity} kpl. ·{' '}               
+      22 +          <Text style={styles.discount}>-{pricing.discountPerce
+         +nt}%</Text>                                                    
+      23 +        </Text>                                                
+      24        </View>
+      25        <Pressable
+      26          onPress={onAddToCart}
+     ...
+      61      fontSize: 11,
+      62      color: BrandColors.textSecondary,
+      63    },
+      64 +  discount: {                                                  
+      65 +    fontFamily: BrandFonts.bold,                               
+      66 +    color: BrandColors.success,                                
+      67 +  },                                                           
+      68    button: {
+      69      flex: 1,
+      70      height: 52,
+  ⎿  Created src/utils/pricing.ts +30
+       1 +/** Quantity discount: 1% per item in the cart, capped at 10%. 
+         +*/                                                             
+       2 +export const DISCOUNT_PERCENT_PER_ITEM = 1;                    
+       3 +export const MAX_DISCOUNT_PERCENT = 10;                        
+       4 +                                                               
+       5 +export type OrderPricing = {                                   
+       6 +  quantity: number;                                            
+       7 +  subtotal: number;                                            
+       8 +  discountPercent: number;                                     
+       9 +  discountAmount: number;                                      
+      10 +  total: number;                                               
+      11 +};                                                             
+      12 +                                                               
+      13 +const roundToGrosz = (value: number) => Math.round(value * 100)
+         + / 100;                                                        
+      14 +                                                               
+      15 +export function getQuantityDiscountPercent(quantity: number) { 
+      16 +  return Math.min(quantity * DISCOUNT_PERCENT_PER_ITEM, MAX_DIS
+         +COUNT_PERCENT);                                                
+      17 +}                                                              
+      18 +                                                               
+      19 +export function calculateOrderPricing(unitPrice: number, quanti
+         +ty: number): OrderPricing {                                    
+      20 +  const subtotal = roundToGrosz(unitPrice * quantity);         
+      21 +  const discountPercent = getQuantityDiscountPercent(quantity);
+      22 +  const discountAmount = roundToGrosz((subtotal * discountPerce
+         +nt) / 100);                                                    
+      23 +  return {                                                     
+      24 +    quantity,                                                  
+      25 +    subtotal,                                                  
+      26 +    discountPercent,                                           
+      27 +    discountAmount,                                            
+      28 +    total: roundToGrosz(subtotal - discountAmount),            
+      29 +  };                                                           
+      30 +}                                                              
+  ⎿  (timeout 5m)
+
+⏺ Each item in the cart now gives 1% off, up to 10% from 10 items, and the
+  discount on screen updates every time you press "+" or "−". Typecheck and lint
+  pass, and I checked the maths for 1, 2, 3, 10, 11 and 99 items. I haven't
+  looked at the layout on a device.
+
+  My reading of "1% for each item": a single item already gets 1% off, 3 items
+  get 3%, and 10 or more get 10%. If you meant the discount to start from the
+  second item (1 item = 0%), it's a one-line change in src/utils/pricing.ts.
+
+  What's on screen:
+  - Purchase card: a new green box under the price and quantity row:
+    - a "−3%" badge, "Rabat ilościowy" and the amount saved, e.g. "−12,80 zł";
+    - "Razem za 3 kpl." with the full price crossed out, and the discounted
+      total, e.g. 426,54 zł 413,74 zł;
+    - a hint: "Dodaj kolejną sztukę, a rabat wzrośnie do 4%." At 10 items it
+      changes to "Masz maksymalny rabat 10%."
+  - Bottom bar: shows the discounted total, with the caption "z VAT · 3 kpl. ·
+    −3%".
+  - Big price on the purchase card: still the price for one item (142,18 zł).
+
+  Files:
+  - src/utils/pricing.ts (new): the discount maths, with amounts rounded to the
+    grosz.
+  - src/components/product/quantity-discount.tsx (new): the green discount box.
+  - src/app/index.tsx: works out the pricing once and passes it to the purchase
+    card and the bottom bar.
+  - purchase-card.tsx and sticky-cart-bar.tsx: now take that pricing instead of
+    a raw quantity or total.
+
+✻ Brewed for 48s · done 2:28 PM
+
+❯ add discount from second item only                                            
+
+⏺ The discount maths is one line, but at 1 item the box and the bottom bar would
+  show "−0%" and "−0,00 zł". So I'll also make them handle a zero discount
+  properly. Let me check the current files first:
+
+⏺ Bash(git diff --stat; sed -n 1,50p
+      src/components/product/quantity-discount.tsx; grep -n "discount"
+      src/components/product/sticky-cart-bar.tsx; cat src/utils/pricing…)
+  ⎿   src/app/index.tsx                              |  8 +++++---
+      src/components/product/added-to-cart-sheet.tsx | 18 ++++++++++++-----
+     -
+     … +74 lines (ctrl+o to expand)
+
+⏺ Bash(python3 - <<'EOF'
+      p='src/utils/pricing.ts'; s=open(p).read()…)
+  ⎿  export function StickyCartBar({ pricing, onAddToCart }: StickyCartBarP
+     rops) {
+       return (
+     … +17 lines (ctrl+o to expand)
+  ⎿  Updated src/components/product/quantity-discount.tsx +28 -2
+       2 
+       3  import { BrandColors, BrandFonts } from '@/constants/brand';
+       4  import { formatPrice } from '@/utils/format';
+       5 -import { MAX_DISCOUNT_PERCENT, type OrderPricing } from '@/util
+         -s/pricing';                                                    
+       5 +import {                                                       
+       6 +  DISCOUNT_PERCENT_PER_ITEM,                                   
+       7 +  MAX_DISCOUNT_PERCENT,                                        
+       8 +  type OrderPricing,                                           
+       9 +} from '@/utils/pricing';                                      
+      10 
+      11  import { TagIcon } from './icons';
+      12 
+     ...
+      18    const { quantity, subtotal, discountPercent, discountAmount,
+          total } = pricing;
+      19    const isMaxDiscount = discountPercent >= MAX_DISCOUNT_PERCENT
+          ;
+      20 
+      21 +  // No discount on a single item yet: just tell the user how t
+         +o get one.                                                     
+      22 +  if (discountPercent === 0) {                                 
+      23 +    return (                                                   
+      24 +      <View style={[styles.container, styles.teaser]} accessibi
+         +lityLiveRegion="polite">                                       
+      25 +        <TagIcon size={14} color={BrandColors.success} strokeWi
+         +dth={2.4} />                                                   
+      26 +        <Text style={styles.teaserText}>                       
+      27 +          Kup drugą sztukę, a otrzymasz rabat {DISCOUNT_PERCENT
+         +_PER_ITEM}%.                                                   
+      28 +        </Text>                                                
+      29 +      </View>                                                  
+      30 +    );                                                         
+      31 +  }                                                            
+      32 +                                                               
+      33    return (
+      34      <View style={styles.container} accessibilityLiveRegion="pol
+          ite">
+      35        <View style={styles.headerRow}>
+     ...
+      52        <Text style={styles.hint}>
+      53          {isMaxDiscount
+      54            ? `Masz maksymalny rabat ${MAX_DISCOUNT_PERCENT}%.`
+      39 -          : `Dodaj kolejną sztukę, a rabat wzrośnie do ${discou
+         -ntPercent + 1}%.`}                                             
+      55 +          : `Dodaj kolejną sztukę, a rabat wzrośnie do ${discou
+         +ntPercent + DISCOUNT_PERCENT_PER_ITEM}%.`}                     
+      56        </Text>
+      57      </View>
+      58    );
+     ...
+      66      paddingVertical: 10,
+      67      paddingHorizontal: 12,
+     … +14 lines (ctrl+o to expand)
+  ⎿  Updated src/utils/pricing.ts +3 -2
+      1 -/** Quantity discount: 1% per item in the cart, capped at 10%. *
+        -/                                                               
+      1 +/** Quantity discount: 1% per item from the second one on, cappe
+        +d at 10% (reached at 11 items). */                              
+      2  export const DISCOUNT_PERCENT_PER_ITEM = 1;
+      3  export const MAX_DISCOUNT_PERCENT = 10;
+      4 
+     ...
+      13  const roundToGrosz = (value: number) => Math.round(value * 100)
+           / 100;
+      14 
+      15  export function getQuantityDiscountPercent(quantity: number) {
+      16 -  return Math.min(quantity * DISCOUNT_PERCENT_PER_ITEM, MAX_DIS
+         -COUNT_PERCENT);                                                
+      16 +  const discountedItems = Math.max(quantity - 1, 0);           
+      17 +  return Math.min(discountedItems * DISCOUNT_PERCENT_PER_ITEM, 
+         +MAX_DISCOUNT_PERCENT);                                         
+      18  }
+      19 
+      20  export function calculateOrderPricing(unitPrice: number, quanti
+          ty: number): OrderPricing {
+
+⏺ Update(src/components/product/sticky-cart-bar.tsx)
+  ⎿  Added 7 lines, removed 2 lines
+      18        <View style={styles.summary}>
+      19          <Text style={styles.price}>{formatPrice(pricing.total)}
+          </Text>
+      20          <Text style={styles.caption}>
+      21 -          z VAT · {pricing.quantity} kpl. ·{' '}               
+      22 -          <Text style={styles.discount}>-{pricing.discountPerce
+         -nt}%</Text>                                                    
+      21 +          z VAT · {pricing.quantity} kpl.                      
+      22 +          {pricing.discountPercent > 0 && (                    
+      23 +            <>                                                 
+      24 +              {' · '}                                          
+      25 +              <Text style={styles.discount}>-{pricing.discountP
+         +ercent}%</Text>                                                
+      26 +            </>                                                
+      27 +          )}                                                   
+      28          </Text>
+      29        </View>
+      30        <Pressable
+
+⏺ Bash(npx prettier --print-width 100 --single-quote --bracket-same-line --write
+      src/utils/pricing.ts src/components/product/quantity-discount.tsx
+      src/components/produ…)
+  ⎿  1 0%
+     2 1%
+     3 2%
+     … +3 lines (ctrl+o to expand)
+  ⎿  Updated src/components/product/quantity-discount.tsx +1 -2
+      43 
+      44        <View style={styles.totalRow}>
+      45          <Text style={styles.totalLabel}>
+      46 -          Razem za {quantity} kpl.{' '}                        
+      47 -          <Text style={styles.subtotal}>{formatPrice(subtotal)}
+         -</Text>                                                        
+      46 +          Razem za {quantity} kpl. <Text style={styles.subtotal
+         +}>{formatPrice(subtotal)}</Text>                               
+      47          </Text>
+      48          <Text style={styles.total}>{formatPrice(total)}</Text>
+      49        </View>
+  ⎿  (timeout 5m)
+
+⏺ The discount now starts from the second item. Typecheck and lint pass, and the
+  discount steps are right for 1, 2, 3, 10, 11 and 12 items. I haven't looked
+  at the screen on a device.
+
+  ┌────────────┬───────────┐
+  │   Items    │ Discount  │
+  ├────────────┼───────────┤
+  │ 1          │ 0%        │
+  ├────────────┼───────────┤
+  │ 2          │ 1%        │
+  ├────────────┼───────────┤
+  │ 3          │ 2%        │
+  ├────────────┼───────────┤
+  │ 10         │ 9%        │
+  ├────────────┼───────────┤
+  │ 11 or more │ 10% (max) │
+  └────────────┴───────────┘
+
+  At 1 item:
+  - Purchase card: the green box shrinks to a single line: "Kup drugą sztukę, a
+    otrzymasz rabat 1%." It no longer shows "−0%" or "−0,00 zł".
+  - Bottom bar: shows just "z VAT · 1 kpl.", without the "−0%".
+
+  From 2 items the full discount box comes back, and the hint shows the next
+  percentage.
+
+  Files changed:
+  - src/utils/pricing.ts: the discount now counts items from the second one on.
+  - quantity-discount.tsx: the single-line message at 1 item.
+  - sticky-cart-bar.tsx: hides the percentage when there's no discount.
+
+✻ Sautéed for 31s · done 2:29 PM
+
+❯ how do I export this session?                                                 
+
+⏺ Type /export in the prompt. It lets you either copy the conversation to the
+  clipboard or save it as a text file. You can also give it a filename directly,
+  for example /export autofixer-session.txt.
+
+  If you want the raw session file instead, Claude Code saves every session
+  automatically as a .jsonl file under
+  ~/.claude/projects/-Users-arturkesik-projects-2026-arturkesik-autofixer-demo/.
+  The newest file there is this session. It contains everything, including tool
+  calls and their output, so it's larger and less readable than the /export
+  version.
+
+  To pick this session up again later, run claude --resume in the project folder
+  and choose it from the list.
+
+✻ Cogitated for 3s · done 2:30 PM
+
+※ recap: You're building the AutoFixer product page in Expo; the quantity discount now starts from the second item, capped at 10%. Next, run the app and check the discount box and the purchase drawer on a device.
