@@ -1,15 +1,22 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { BrandColors, BrandFonts } from '@/constants/brand';
 
 import { CartIcon } from './icons';
 
-export function AddToCartButton() {
+type AddToCartButtonProps = {
+  onPress: () => void;
+};
+
+export function AddToCartButton({ onPress }: AddToCartButtonProps) {
   return (
-    <View style={styles.button} accessibilityRole="button">
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+      accessibilityRole="button">
       <CartIcon size={20} color={BrandColors.white} strokeWidth={2.2} />
       <Text style={styles.label}>Dodaj do koszyka</Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -22,6 +29,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
+  },
+  buttonPressed: {
+    opacity: 0.85,
   },
   label: {
     fontFamily: BrandFonts.bold,

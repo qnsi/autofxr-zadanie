@@ -19,10 +19,17 @@ import { HeartIcon } from './icons';
 
 const STAGE_HEIGHT = 210;
 
-export function ProductGallery() {
+type ProductGalleryProps = {
+  activeIndex: number;
+  onActiveIndexChange: (index: number) => void;
+};
+
+export function ProductGallery({
+  activeIndex,
+  onActiveIndexChange: setActiveIndex,
+}: ProductGalleryProps) {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [pageWidth, setPageWidth] = useState(0);
-  const [activeIndex, setActiveIndex] = useState(0);
 
   const handleLayout = (event: LayoutChangeEvent) => {
     const width = event.nativeEvent.layout.width;
@@ -105,11 +112,7 @@ export function ProductGallery() {
         </View>
       </View>
 
-      <GalleryThumbnails
-        images={PRODUCT_IMAGES}
-        activeIndex={activeIndex}
-        onSelect={selectImage}
-      />
+      <GalleryThumbnails images={PRODUCT_IMAGES} activeIndex={activeIndex} onSelect={selectImage} />
     </View>
   );
 }

@@ -1,21 +1,31 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BrandColors, BrandFonts } from '@/constants/brand';
 import { BottomTabInset } from '@/constants/theme';
+import { formatPrice } from '@/utils/format';
 
 import { CartIcon } from './icons';
 
-export function StickyCartBar() {
+type StickyCartBarProps = {
+  totalPrice: number;
+  quantity: number;
+  onAddToCart: () => void;
+};
+
+export function StickyCartBar({ totalPrice, quantity, onAddToCart }: StickyCartBarProps) {
   return (
     <View style={styles.bar}>
       <View style={styles.summary}>
-        <Text style={styles.price}>142,18 zł</Text>
-        <Text style={styles.caption}>z VAT · 1 kpl.</Text>
+        <Text style={styles.price}>{formatPrice(totalPrice)}</Text>
+        <Text style={styles.caption}>z VAT · {quantity} kpl.</Text>
       </View>
-      <View style={styles.button} accessibilityRole="button">
+      <Pressable
+        onPress={onAddToCart}
+        style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+        accessibilityRole="button">
         <CartIcon size={19} color={BrandColors.white} strokeWidth={2.2} />
         <Text style={styles.buttonLabel}>Dodaj do koszyka</Text>
-      </View>
+      </Pressable>
     </View>
   );
 }
@@ -57,6 +67,9 @@ const styles = StyleSheet.create({
     gap: 8,
     borderRadius: 8,
     backgroundColor: BrandColors.accent,
+  },
+  buttonPressed: {
+    opacity: 0.85,
   },
   buttonLabel: {
     fontFamily: BrandFonts.bold,

@@ -11,7 +11,12 @@ type IconProps = {
 
 type StrokeIconProps = IconProps & { children: ReactNode };
 
-function StrokeIcon({ size = 24, color = BrandColors.ink, strokeWidth = 2, children }: StrokeIconProps) {
+function StrokeIcon({
+  size = 24,
+  color = BrandColors.ink,
+  strokeWidth = 2,
+  children,
+}: StrokeIconProps) {
   return (
     <Svg
       width={size}

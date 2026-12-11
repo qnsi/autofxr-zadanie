@@ -8,7 +8,14 @@ import { InpostBanner } from './inpost-banner';
 import { QuantityStepper } from './quantity-stepper';
 import { SectionCard } from './section-card';
 
-export function PurchaseCard() {
+type PurchaseCardProps = {
+  quantity: number;
+  onDecrease: () => void;
+  onIncrease: () => void;
+  onAddToCart: () => void;
+};
+
+export function PurchaseCard({ quantity, onDecrease, onIncrease, onAddToCart }: PurchaseCardProps) {
   return (
     <SectionCard style={styles.card}>
       <AvailabilityRow />
@@ -19,10 +26,10 @@ export function PurchaseCard() {
           <Text style={styles.netPrice}>115,59 zł netto</Text>
           <Text style={styles.unitPrice}>1 komplet (1 szt.) · 142,18 zł/szt.</Text>
         </View>
-        <QuantityStepper />
+        <QuantityStepper quantity={quantity} onDecrease={onDecrease} onIncrease={onIncrease} />
       </View>
 
-      <AddToCartButton />
+      <AddToCartButton onPress={onAddToCart} />
       <InpostBanner />
     </SectionCard>
   );
